@@ -55,6 +55,35 @@ const poseHref=(look,cel)=>"crowd-poses.svg#person-"+look+"-"+cel;
 function svgCrowd(svg,seats,depth,wardrobe){
   svg.innerHTML='<defs><radialGradient id="ink-spot" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="100"><stop offset=".27" stop-color="#fff" stop-opacity=".05"/><stop offset=".64" stop-color="#222" stop-opacity=".25"/><stop offset="1" stop-color="#161616" stop-opacity=".81"/></radialGradient></defs><g class="ink-camera"><g class="ink-seats"/><rect class="ink-light" x="-5000" y="-5000" width="10000" height="10000" fill="url(#ink-spot)" stroke="none"/><g class="ink-lead"/></g>';
   const camera=svg.querySelector(".ink-camera"),bank=svg.querySelector(".ink-seats"),lead=svg.querySelector(".ink-lead"),light=svg.querySelector(".ink-light");
+  const titleFrame=document.createElementNS(ns,"g");
+  svg.append(titleFrame);
+  let titleSize="";
+  function fitTitleCrowd(w,h){
+    if(titleSize===w+"x"+h)return;
+    titleSize=w+"x"+h;
+    const unit=Math.min(w,h);
+    const prints=[];
+    function add(x,y,height,direction,look){
+      const scale=height/100;
+      prints.push({y,markup:'<use href="'+poseHref(look%castSize,0)+'" transform="translate('+x+' '+y+') scale('+direction*scale+' '+scale+')"/>'});
+    }
+    for(let row=0;row<3;row++){
+      const size=unit*(.07+row*.011),pitch=size*.42;
+      for(let j=0;j<Math.ceil(w/pitch)+2;j++){
+        const x=(j-.65+(row%2)*.5)*pitch;
+        add(x,size*(.33+row*.23+.22*Math.abs(2*x/w-1)),size,x<w/2?1:-1,j*7+row*5);
+      }
+      for(let j=0,y=unit*.05;y<h+unit*.17;j++){
+        const depth=Math.min(1,y/h);
+        const size=unit*(.077+.13*depth);
+        const inset=size*((row-1)*.31+.15*depth);
+        add(inset,y,size,1,j*5+row*3);
+        add(w-inset,y+size*.12,size,-1,j*7+row*3+2);
+        y+=size*.55;
+      }
+    }
+    titleFrame.innerHTML=prints.sort((a,b)=>a.y-b.y).map(p=>p.markup).join("");
+  }
   const actors=[],transforms=[];
   function element(tag,parent){const node=document.createElementNS(ns,tag);parent.append(node);return node;}
   for(const i of depth){
@@ -66,6 +95,10 @@ function svgCrowd(svg,seats,depth,wardrobe){
   const activeDrawing=element("use",lead);
   let previousSeat=-1,previousPose="";
   return function render({tx,ty,scale,playing,seat,reply,rise,point,hit,time,focus,strength}){
+    const title=document.body.dataset.phase==="title";
+    titleFrame.style.display=title?"":"none";
+    camera.style.display=title?"none":"";
+    if(title){fitTitleCrowd(innerWidth,innerHeight);return;}
     camera.setAttribute("transform",`translate(${tx} ${ty}) scale(${scale})`);
     if(previousSeat>=0)actors[previousSeat].removeAttribute("visibility");
     const sittingBack=reply&&time<1000;
@@ -161,7 +194,9 @@ function draw(now){
   const tx=(w-W*wide)/2*(1-cut)+(box.left+box.width*aimX-ax*close)*cut;
   const ty=(h-H*wide)/2*(1-cut)+(box.bottom+(reply?-box.width*.02:0)-ay*close)*cut;
   ctx.save();ctx.translate(tx,ty);ctx.scale(scale,scale);
-  drawFloor();
+  if(useSvg&&document.body.dataset.phase==="title"){
+    ctx.fillStyle="#faf6ed";ctx.fillRect(-3500,-2000,8500,5400);
+  }else drawFloor();
   if(useSvg){
     if(playing)suit(reply?(award>=35?7:award?6:5):5,...hero);
     drawSvg({tx,ty,scale,playing,seat,reply,rise,point,hit,time,focus:reply?hero:seats[seat],strength:playing?(reply?cut:Math.max(rise*.77,cut)):0});

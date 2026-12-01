@@ -116,7 +116,7 @@ body{background:var(--paper)}
 @media(max-height:550px){.key-art{width:48px}}
 /* The opening is a stage with a single action dock, like Krillion's surface. */
 body[data-phase=title] #world{visibility:hidden}
-body[data-phase=title]{background:#faf6ed url(chamber.webp) center/contain fixed no-repeat}
+body[data-phase=title]{background:#faf6ed url(chamber.webp) center top / 100% max(100%, 56.25vw) no-repeat}
 .title-screen{display:grid;grid-template-rows:1fr auto 1fr auto;align-items:end;justify-items:center;justify-content:stretch;gap:0;width:100%;padding:0}
 .title-lockup{grid-row:1;align-self:end;margin-bottom:clamp(5px,2vh,24px)}
 .title-lockup h1{margin:0 0 10px;line-height:.82}
@@ -142,7 +142,7 @@ body[data-phase=title][data-art=svg] #world{visibility:visible}
 
 .title-actions #endless{background:#b6c7b1;color:#202b24}
 @media(max-aspect-ratio:1/1){
-  body[data-phase=title]{background-color:#faf6ed;background-position:center 49%;background-size:100% auto}
+  body[data-phase=title]{background-image:url(chamber-portrait.webp);background-size:100% max(100%, 170vw)}
   .title-screen{grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;justify-items:center}
   .title-lockup{grid-row:1;align-self:start;margin-top:clamp(0px,4vh,40px)}
   .key-art{grid-row:2;position:fixed;top:49%;left:50%;transform:translate(-50%,-50%);width:clamp(54px,19vw,130px);margin:0;pointer-events:none}
