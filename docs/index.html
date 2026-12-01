@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#152b22"><title>Surrounded</title><link rel="icon" href="tie.png"><link rel="preload" as="image" href="society.webp"><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#152b22"><title>Surrounded</title><link rel="icon" href="tie.png"><link rel="preload" as="image" href="society.webp"><link rel="preload" as="image" href="audience.webp"><link rel="stylesheet" href="style.css"></head>
 <body data-phase="title"><canvas id="world" aria-hidden="true"></canvas><div class="shade" aria-hidden="true"></div>
 <div id="impact" aria-hidden="true" hidden><b></b><small></small></div><main>
 <details class="utilities"><summary aria-label="Game menu"><span aria-hidden="true">☰ MENU</span></summary><div class="menu-items"><button id="home" hidden><canvas class="icon" data-icon="home" width="8" height="8" aria-hidden="true"></canvas> Title screen</button><button id="caseBtn">Your goal</button><button id="index"><canvas class="icon" data-icon="index" width="8" height="8" aria-hidden="true"></canvas> Index</button><button id="sound" aria-label="Turn sound on" aria-pressed="false" title="Toggle sound"><canvas class="icon" data-icon="sound" width="8" height="8" aria-hidden="true"></canvas></button></div></details>
 <section class="title-screen" id="titleScreen" aria-label="Title screen">
 <div class="title-lockup"><h1>Surrounded</h1><p>Face the crowd. Name the fallacy.</p></div>
-<div class="key-art" aria-hidden="true"></div><div class="boarding"><div class="title-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button id="begin">Daily debate</button><p id="mission"></p><button id="endless">Endless <span aria-hidden="true">∞</span></button><button id="instructions">How to play</button></div></section>
+<div class="key-art" aria-hidden="true"></div>
+<div class="boarding"><div class="title-actions"><button id="endless">Endless <span aria-hidden="true">∞</span></button><button id="begin">Play daily</button></div>
+<div class="title-meta"><p id="mission"></p><div class="title-track" aria-label="Daily progress"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button id="instructions">How to play</button></div></div></section>
 <div class="game" id="run" hidden>
 <section class="hud" aria-label="Debate progress"><div class="log"><span class="sr" id="logTitle"></span><div id="slots" aria-hidden="true"></div></div><span class="score"><i aria-hidden="true">✦</i> <strong id="points">0</strong><span class="sr">points · <strong id="correct"></strong> correct</span></span><span class="sr" id="reviewed"></span><span class="sr" id="date"></span></section>
 <section class="reading" tabindex="-1" aria-label="Debate floor">

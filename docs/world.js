@@ -1,6 +1,6 @@
 // The inner row stays in world space through the wide shot, rise and close-up.
 const canvas=document.querySelector("#world");
-const ctx=canvas.getContext("2d"),cast=new Image();
+const ctx=canvas.getContext("2d"),cast=new Image(),audience=new Image();
 const W=1280,H=720,reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const seats=[],rows=[];
 // Broken concentric rows leave one aisle downstage. Speakers occupy ordinary seats.
@@ -18,44 +18,29 @@ for(let row=0;row<5;row++){
 const chairs=[rows[0][4],rows[1][25],rows[0][9],rows[1][15],rows[0][12],rows[0][26],rows[0][30]];
 const depth=seats.map((_,i)=>i).sort((a,b)=>seats[a][1]-seats[b][1]);
 const hero=[642,404,160];
-const shirts=["#b1b7a6","#e9e3d8","#929c91","#d6c8ac","#bcc2b4","#ece7dd","#a9aca1"];
-const ink="#293028", paper="#f6efdf";
 let playing=false,seat=0,shot="",key="",since=0,award=0,pending=false,frame=0;
 const clamp=v=>Math.min(1,Math.max(0,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
-function shape(path,fill){
-  const p=new Path2D(path);
-  if(fill){ctx.fillStyle=fill;ctx.fill(p);}
-  ctx.stroke(p);
-}
-function student(i,rise,point,reaction,accent){
-  const [x,y,size]=seats[i], direction=x<W/2?1:-1;
-  ctx.save();ctx.translate(x,y);ctx.scale(direction*size/100,size/100);
-  ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=1.35;
-  // Knees straighten above the shared bench while the feet stay planted.
-  const hip=-19-17*rise,kneeX=15-11*rise,kneeY=-18-2*rise;
-  shape(`M-9 ${hip-4} Q7 ${hip-5} ${kneeX+4} ${kneeY} L10 -2 L4 -2 L${kneeX-4} ${kneeY+4} Q-12 ${hip+8} -9 ${hip-4}Z`,"#586157");
-  shape("M4 -3 Q10 -4 15 -1 L15 0 L3 0Z",ink);
-  ctx.translate(0,hip+reaction*2);
-  ctx.rotate((.08-.13*rise)+reaction*.15);
-  shape("M-5 -38 Q-12 -37 -13 -23 L-12 1 Q-3 4 9 1 L7 -25 Q6 -35 0 -38Z",shirts[(i*3+Math.floor(i/9))%shirts.length]);
-  shape("M-3 -42 L-4 -37 Q-1 -33 4 -36 L4 -43Z",paper);
-  shape("M-8 -54 Q-8 -63 1 -61 Q10 -61 9 -51 L11 -47 L8 -46 Q7 -40 3 -40 Q-5 -40 -8 -51Z",paper);
-  const hair=[
-   "M-9 -47 Q-15 -62 -3 -64 Q9 -69 11 -55 L6 -56 L1 -50 L0 -55 L-5 -47 L-5 -44Z",
-   "M-10 -45 Q-14 -64 -2 -65 Q10 -65 10 -54 Q5 -55 3 -58 Q1 -50 -3 -46 L-4 -38 L-11 -39Z",
-   "M-9 -47 L-13 -56 L-9 -56 L-11 -61 L-6 -61 L-5 -66 L0 -64 L5 -67 L7 -62 Q13 -60 10 -54 L4 -55 L-5 -48Z"
-  ];
-  shape(hair[i%3],ink);
-  // Continuous shoulder, elbow, wrist and fingertip on the same body.
-  const ex=-4+25*point,ey=-10-18*point-8*Math.abs(reaction),wx=8+34*point,wy=-5-27*point-20*Math.abs(reaction);
-  shape(`M-6 -32 Q0 -33 2 -27 L${ex+2} ${ey-2} L${wx} ${wy-2} L${wx+4+5*point} ${wy-2-point} Q${wx+10*point} ${wy+1} ${wx+3} ${wy+1} L${wx} ${wy+4} L${ex-3} ${ey+4} Q${ex-6} ${ey+3} -9 -22`,paper);
-  shape("M-6 -33 Q0 -34 2 -27 L3 -23 L-7 -19 L-10 -25",shirts[(i*3+Math.floor(i/9))%shirts.length]);
-  if(Math.abs(reaction)>.5){ctx.save();ctx.strokeStyle="#6d705e";shape("M-18 -52 Q-22 -56 -20 -60 M-22 -48 L-26 -53");ctx.restore();}
-  if(accent>0){
-    ctx.globalAlpha=accent;ctx.strokeStyle="#aa7427";ctx.lineWidth=1.8;
-    shape("M13 -67 L17 -73 M18 -62 L25 -66");
-  }
+// Both drawings in a column depict the same person. Register at the planted heel.
+const portraits=[
+  {left:122,heel:148,standingHeel:51},
+  {left:611,heel:152,standingHeel:44},
+  {left:1102,heel:155,standingHeel:52}
+];
+function student(i,rise,point,reaction){
+  if(!audience.naturalWidth)return;
+  const [x,y,size]=seats[i];
+  const variant=(i+Math.floor(i/7)+Math.floor(i/17))%portraits.length;
+  const portrait=portraits[variant],standing=point>.08||rise>.94;
+  const upper=standing?450:0,baseline=standing?1008:437;
+  const ratio=size/555;
+  ctx.save();ctx.translate(x,y);
+  ctx.scale(x<W/2?ratio:-ratio,ratio);
+  ctx.rotate(reaction*.075-(standing?0:rise*.07));
+  // Anticipation lifts the seated cel, then the held point lands on the same heel.
+  if(!standing)ctx.translate(0,-30*rise-6*Math.abs(reaction));
+  ctx.drawImage(audience,portrait.left,upper,332,baseline-upper,
+    -(standing?portrait.standingHeel:portrait.heel),upper-baseline,332,baseline-upper);
   ctx.restore();
 }
 function suit(id,x,y,size){
@@ -111,7 +96,7 @@ function draw(now){
     const reaction=playing&&hit&&t>0&&t<1?Math.sin(t*Math.PI*2)*Math.sin(t*Math.PI):0;
     const selected=playing&&i===seat;
     const standing=selected?(reply?1-ease((time-160)/800):rise):0;
-    student(i,standing,selected&&!reply?point:0,reaction*2,selected&&!reply?rise:0);
+    student(i,standing,selected&&!reply?point:0,reaction*2);
   }
   if(playing)spotlight(ax,ay,size,reply?cut:Math.max(rise*.77,cut));
   ctx.restore();
@@ -133,6 +118,7 @@ export function setHall(inPlay,chair,view,lineKey,points){
   repaint();
 }
 export function finishCamera(){since=-Infinity;repaint();}
+audience.onload=repaint;audience.src="audience.webp";
 cast.onload=repaint;cast.src="society.webp";
 addEventListener("resize",resize);addEventListener("scroll",repaint,{passive:true});
 new ResizeObserver(repaint).observe(document.querySelector(".reading"));

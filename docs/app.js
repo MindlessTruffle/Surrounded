@@ -194,7 +194,7 @@ function render(){
   if(needsIntro)openGoal(true);
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
   $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
-  $("begin").textContent=done?"Review daily debate":state.reviewed?"Resume daily debate":"Daily debate";
+  $("begin").textContent=done?"Review daily":state.reviewed?"Resume daily":"Play daily";
   $("mission").textContent=rival.topic;
   document.querySelectorAll(".title-track i").forEach((mark,i)=>mark.className=i<state.history.length?(state.history[i]?"hit":"miss"):"");
   $("logTitle").textContent=daily?"Daily debate":"Endless debate";
