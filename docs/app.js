@@ -42,7 +42,12 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&menu.open){
 let letters=[],letterFrame=0,letterCount=0,lineVersion="";
 function paintLetters(count){
   letterCount=count;
-  $("spoken").textContent=letters.slice(0,count).join("");
+  const tail=count<letters.length?Math.max(0,count-2):count;
+  $("spoken").textContent=letters.slice(0,tail).join("");
+  if(tail<count){
+    const tip=document.createElement("span");tip.className="type-tip";
+    tip.textContent=letters.slice(tail,count).join("");$("spoken").append(tip);
+  }
   $("unspoken").textContent=letters.slice(count).join("");
 }
 function reveal(){
@@ -53,7 +58,7 @@ function readLine(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){paintLetters(letters.length);return;}
   const start=performance.now();
   function next(now){
-    const count=Math.min(letters.length,Math.floor((now-start)/36)+1);
+    const count=Math.min(letters.length,Math.floor((now-start)/17)+1);
     if(count!==letterCount)paintLetters(count);
     if(count<letters.length)letterFrame=requestAnimationFrame(next);
   }
@@ -69,12 +74,35 @@ $("quote").onclick=reveal;
 $("quote").onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();reveal();}};
 $("answer").addEventListener("focus",reveal);
 const seats=["Front row","Upper gallery","By the aisle","Back row","Left balcony","Right gallery","At the rail"];
-const settings=["A neighbourhood cinema","A crowded dance floor","A family pizzeria","The home supporters’ section","A late-night arcade","The box-office queue","A kitchen-table game night","A trailhead before dawn"];
-const briefs=["Make the case for trying a scheduled interval.","Defend letting partygoers request a track.","Argue for giving the new topping a trial.","Challenge the claim that a chair wins matches.","Defend a separate leaderboard for continues.","Challenge the pressure to buy immediately.","Defend a limited take-back for beginners.","Test the case for taking the ridge path."];
-$("caseBtn").onclick=()=>{$("file").showModal();$("closeFile").focus();};
-$("closeFile").onclick=$("fileBack").onclick=()=>$("file").close();
+const setups=[
+  ["Vera runs a cinema that plays long films straight through.","You want to try one bathroom break during a three-hour film."],
+  ["Kit is picking every song at the party.","You want each guest to be able to request one song."],
+  ["Pip wants to keep pineapple off the pizza menu.","You want to try it as a Friday special and see who orders it."],
+  ["Jo thinks sitting in a certain seat helped the team win.","You want Jo to explain how a seat could change the score."],
+  ["Nix wants the arcade leaderboard to count only games played on one credit.","You want a second leaderboard for players who pay to keep going."],
+  ["Bea wants your group to buy expensive concert tickets tonight.","You want to check other options before anyone pays."],
+  ["A new player wants to undo a move. Felix says the move has to stand.","You want everyone to get one take-back while they learn."],
+  ["Ruth wants your hiking group to take the ridge trail at sunrise.","You want to check the weather before choosing the ridge or the lake."]
+];
+let startingTopic=false,impactTimer;
+function openGoal(start){
+  startingTopic=start;$("fileBack").textContent=start?"Start":"Back";
+  if(!$("file").open)$("file").showModal();
+  $("fileBack").focus();
+}
+$("caseBtn").onclick=()=>openGoal(false);
+$("fileBack").onclick=()=>$("file").close();
+$("file").addEventListener("close",()=>{
+  if(!startingTopic)return;
+  startingTopic=false;
+  if(!playing)return;
+  state.introSeen=true;save();render();
+  document.querySelector(".reading").focus({preventScroll:true});
+});
 function switchMode(next){mode=next;day=localDay();load();render();}
 function showPhase(){
+  clearTimeout(impactTimer);$("impact").hidden=true;
+  if($("file").open){startingTopic=false;$("file").close();}
   const hash=location.hash.slice(1);
   playing=hash==="daily" || hash==="endless";
   document.body.dataset.phase=playing?"play":"title";
@@ -158,9 +186,12 @@ function render(){
 
   const caseNo="DEBATE "+String(rival.portrait+1).padStart(3,"0");
   document.querySelector(".location").textContent=caseNo;
-  $("fileNo").textContent=caseNo+" / "+(daily?"DAILY":"ENDLESS");
-  $("fileTitle").textContent=rival.topic;$("fileVoice").textContent=rival.name+" · "+rival.role;
-  $("fileSetting").textContent=settings[rival.portrait];$("fileBrief").textContent=briefs[rival.portrait];
+  $("fileTitle").textContent=rival.topic;
+  $("fileBrief").replaceChildren(...[...setups[rival.portrait],"Name the fallacy in each of the crowd’s seven arguments."].map(line=>{
+    const item=document.createElement("li");item.textContent=line;return item;
+  }));
+  const needsIntro=playing&&state.turn===0&&!state.pick&&!state.introSeen;
+  if(needsIntro)openGoal(true);
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
   $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
   $("begin").textContent=done?"Review daily debate":state.reviewed?"Resume daily debate":"Daily debate";
@@ -171,7 +202,7 @@ function render(){
   $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
   $("scene").textContent=rival.topic;const key=[playing,mode,day,rival.name,state.reviewed,state.turn,shot].join("|");
   prepareLine(state.pick?record.reply:record.quote,key);
-  setHall(playing,seat,shot,key,state.award);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  setHall(playing&&!needsIntro,seat,shot,key+(needsIntro?"|intro":""),state.award);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("points").textContent=state.points;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
@@ -188,7 +219,7 @@ function render(){
     if(rollover())return;
     if(done){location.hash="endless";return;}
     if(state.turn===6){
-      state.turn=0;state.history=[];state.pos++;
+      state.turn=0;state.introSeen=false;state.history=[];state.pos++;
       if(state.pos===state.deck.length){state.deck=opponentOrder(rival.portrait);state.pos=0;}
     }else state.turn++;
     state.pick=null;state.typed="";save();render();turnPage();document.querySelector(".reading").focus({preventScroll:true});window.scrollTo(0,0);
@@ -246,12 +277,18 @@ $("sound").onclick=async()=>{
   tone([440,660]);
 };
 function fileLeaf(hit){
+  const rare=state.award===35,impact=$("impact");
+  impact.dataset.kind=rare?"rare":hit?"hit":"miss";
+  impact.querySelector("b").textContent=rare?"PINPOINT!":hit?"COUNTER!":"OFF TARGET!";
+  impact.querySelector("small").textContent=rare?"RARE  +35":hit?"+"+state.award:"MISS";
+  clearTimeout(impactTimer);impact.hidden=false;
+  impactTimer=setTimeout(()=>{impact.hidden=true;},rare?1380:980);
   const sealed=mode==="daily" && state.reviewed===7;
-  const cadence=hit?[392,494,587,784]:[330,262];
+  const cadence=rare?[523,659,784,1047,1319]:hit?[392,494,587,784]:[330,262];
   const lift=hit?2**(Math.min(5,Math.max(0,state.streak-1))/12):1;
   tone(sealed?[392,494,587,784,988]:cadence.map(note=>note*lift));
 }
-function turnPage(){tone([294,330]);}
+function turnPage(){clearTimeout(impactTimer);$("impact").hidden=true;tone([294,330]);}
 showPhase();
 
 const icons={
