@@ -1,7 +1,7 @@
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
 const port=Number(process.argv[2] || 8948);
-const assets=new Map(Object.entries({"index.html":"text/html","style.css":"text/css","catalog.js":"text/javascript","app.js":"text/javascript","match.js":"text/javascript","tie.png":"image/png","chamber.webp":"image/webp","society.webp":"image/webp","audience.webp":"image/webp","chamber-portrait.webp":"image/webp","world.js":"text/javascript","debates.js":"text/javascript","assets/VT323-Regular.ttf":"font/ttf"}));
+const assets=new Map(Object.entries({"index.html":"text/html","style.css":"text/css","catalog.js":"text/javascript","app.js":"text/javascript","match.js":"text/javascript","tie.png":"image/png","chamber.webp":"image/webp","menu-wide.webp":"image/webp","menu-tall.webp":"image/webp","society.webp":"image/webp","audience.webp":"image/webp","chamber-portrait.webp":"image/webp","world.js":"text/javascript","debates.js":"text/javascript","assets/VT323-Regular.ttf":"font/ttf"}));
 createServer(async(req,res)=>{
   const path=req.url.split("?")[0].slice(1)||"index.html";
   if(!assets.has(path)){res.writeHead(404).end();return;}

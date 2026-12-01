@@ -128,7 +128,7 @@ function showRecap(){
   for(const p of pulls.filter(p=>p.points===highest))names.set(p.name,(names.get(p.name)||0)+1);
   for(const [name,count] of names){
     const li=document.createElement("li");
-    li.textContent=name+(count>1?" ×"+count:"")+"  ·  "+tierFor(highest)+"  +"+highest;
+    li.dataset.points=highest;li.textContent=name+(count>1?" ×"+count:"")+"  ·  "+tierFor(highest)+"  +"+highest;
     li.style.setProperty("--order",list.children.length);list.append(li);
   }
   if(!names.size){const li=document.createElement("li");li.textContent=state.history.some(Boolean)?"Earlier pull details weren’t saved.":"No pulls this round.";list.append(li);}
@@ -193,7 +193,7 @@ function showList(){
   $("answer").removeAttribute("aria-activedescendant");
   $("options").replaceChildren(...choices.map(({item},i)=>{
     const div=document.createElement("div");div.textContent=item.name;
-    const value=document.createElement("span");value.className="option-value";value.textContent=tierFor(item.points)+" · "+item.points;div.append(value);
+    const value=document.createElement("span");value.className="option-value";value.dataset.points=item.points;value.textContent=tierFor(item.points)+" · "+item.points;div.append(value);
     div.id="opt"+i;div.role="option";div.setAttribute("aria-selected","false");
     div.onmousedown=e=>e.preventDefault();div.onclick=()=>choose(i);return div;
   }));
@@ -330,7 +330,7 @@ $("sound").onclick=async()=>{
 };
 function fileLeaf(hit){
   const rare=state.award===35,impact=$("impact");
-  impact.dataset.kind=rare?"rare":hit?"hit":"miss";
+  impact.dataset.points=state.award;impact.dataset.kind=rare?"rare":hit?"hit":"miss";
   impact.querySelector("b").textContent=rare?"PINPOINT!":hit?"COUNTER!":"???";
   impact.querySelector("small").textContent=rare?"RARE  +35":hit?"+"+state.award:"MISSED!";
   clearTimeout(impactTimer);impact.hidden=false;

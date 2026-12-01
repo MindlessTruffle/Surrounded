@@ -5,7 +5,7 @@
 <details class="utilities"><summary aria-label="Game menu"><span aria-hidden="true">☰ MENU</span></summary><div class="menu-items"><button id="home" hidden><canvas class="icon" data-icon="home" width="8" height="8" aria-hidden="true"></canvas> Title screen</button><button id="caseBtn">Your goal</button><button id="index"><canvas class="icon" data-icon="index" width="8" height="8" aria-hidden="true"></canvas> Index</button><button id="sound" aria-label="Turn sound on" aria-pressed="false" title="Toggle sound"><canvas class="icon" data-icon="sound" width="8" height="8" aria-hidden="true"></canvas></button></div></details>
 <section class="title-screen" id="titleScreen" aria-label="Title screen">
 <div class="title-lockup"><h1><span class="sr">Surrounded</span>
-<svg class="wordmark" viewBox="0 0 638 147" aria-hidden="true" focusable="false">
+<svg class="wordmark" viewBox="0 0 432 158" aria-hidden="true" focusable="false">
   <defs>
     <path id="wm-s" d="M65 4 57 24Q44 17 30 20L26 25Q25 28 38 32L46 35Q61 41 55 57L51 69Q45 87 19 89L0 89 4 67Q19 71 33 65L36 58 19 52Q4 47 7 33L12 17Q18 3 43 3Z"/>
     <path id="wm-u" d="M9 5 29 4 21 59Q20 67 29 66Q36 65 38 56L46 3 65 2 56 62Q52 84 27 85Q-1 87 2 64Z"/>
@@ -15,23 +15,20 @@
     <path id="wm-d" fill-rule="evenodd" d="M10 4 37 2Q67 0 62 27L57 56Q53 79 30 82L0 86ZM29 23 23 64 29 63Q36 61 38 51L42 29Q43 20 35 22Z"/>
     <path id="wm-e" d="M10 5 57 1 53 21 29 23 27 35 49 33 46 50 24 52 22 65 49 62 45 80 0 86Z"/>
     <g id="wm-type">
-      <use href="#wm-s" transform="translate(24 19) rotate(-5) scale(1 1.06)"/>
-      <use href="#wm-u" transform="translate(89 13) rotate(-3)"/>
-      <use href="#wm-r" transform="translate(149 11) rotate(-2)"/>
-      <use href="#wm-r" transform="translate(208 10)"/>
-      <use href="#wm-o" transform="translate(267 9)"/>
-      <use href="#wm-u" transform="translate(327 8) rotate(1)"/>
-      <use href="#wm-n" transform="translate(387 7) rotate(1)"/>
-      <use href="#wm-d" transform="translate(447 7) rotate(2)"/>
-      <use href="#wm-e" transform="translate(507 6) rotate(2)"/>
-      <use href="#wm-d" transform="translate(559 3) rotate(2) scale(1 1.12)"/>
+      <g transform="translate(133 3) scale(.84 .76)">
+        <use href="#wm-s"/><use href="#wm-u" x="61"/><use href="#wm-r" x="120"/>
+      </g>
+      <g transform="translate(10 67) scale(.99 .92)">
+        <use href="#wm-r"/><use href="#wm-o" x="59"/><use href="#wm-u" x="119"/>
+        <use href="#wm-n" x="178"/><use href="#wm-d" x="237"/><use href="#wm-e" x="296"/><use href="#wm-d" x="349"/>
+      </g>
     </g>
   </defs>
   <g stroke-linejoin="round">
-    <path d="M9 57 0 47 22 52 10 34 34 45 40 34 92 29 587 16 629 12 620 28 636 25 623 41 631 39 613 88 601 104 393 112 369 131 367 114 21 134 34 115 8 119 21 98Z" fill="#241832" stroke="#fff4de" stroke-width="6"/>
-    <path d="m33 116 300-18 261-10-9 9-194 10-17 13 2-13Z" fill="#f04436"/>
-    <use href="#wm-type" transform="translate(-2 5)" fill="#f57b24" stroke="#20251f" stroke-width="6"/>
-    <use href="#wm-type" fill="#ffdb39" stroke="#20251f" stroke-width="3.4" paint-order="stroke fill"/>
+    <path d="M9 76 119 66 132 8 305 2 293 58 426 55 414 142 239 145 218 157 218 145 3 153Z" fill="#233b32" stroke="#f7ead2" stroke-width="4"/>
+    <path d="m23 143 377-12 -4 7 -163 4 -12 9 1-9Z" fill="#c36949"/>
+    <use href="#wm-type" transform="translate(-2 4)" fill="#bd7453" stroke="#202822" stroke-width="5"/>
+    <use href="#wm-type" fill="#f9eac7" stroke="#232a23" stroke-width="2.6" paint-order="stroke fill"/>
   </g>
 </svg></h1><p>Face the crowd. Name the fallacy.</p></div>
 <div class="key-art" aria-hidden="true"></div>
