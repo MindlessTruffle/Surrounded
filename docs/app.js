@@ -30,7 +30,7 @@ function load(){
     return;
   }
   const dailyOpponent=Math.floor(Date.parse(day+"T00:00:00Z")/86400000)%debates.length;
-  state={day,deck:mode==="daily"?[dailyOpponent]:opponentOrder(),pos:0,turn:0,reviewed:0,correct:0,points:0,award:0,streak:0,history:[],pick:null,typed:""};
+  state={day,deck:mode==="daily"?[dailyOpponent]:opponentOrder(),pos:0,turn:0,reviewed:0,correct:0,points:0,award:0,streak:0,history:[],pulls:[],caseStartPoints:0,pick:null,typed:""};
   save();
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
@@ -75,39 +75,94 @@ $("quote").onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();rev
 $("answer").addEventListener("focus",reveal);
 const seats=["Front row","Upper gallery","By the aisle","Back row","Left balcony","Right gallery","At the rail"];
 const setups=[
-  ["Vera runs a cinema that plays long films straight through.","You want to try one bathroom break during a three-hour film."],
-  ["Kit is picking every song at the party.","You want each guest to be able to request one song."],
-  ["Pip wants to keep pineapple off the pizza menu.","You want to try it as a Friday special and see who orders it."],
-  ["Jo thinks sitting in a certain seat helped the team win.","You want Jo to explain how a seat could change the score."],
-  ["Nix wants the arcade leaderboard to count only games played on one credit.","You want a second leaderboard for players who pay to keep going."],
-  ["Bea wants your group to buy expensive concert tickets tonight.","You want to check other options before anyone pays."],
-  ["A new player wants to undo a move. Felix says the move has to stand.","You want everyone to get one take-back while they learn."],
-  ["Ruth wants your hiking group to take the ridge trail at sunrise.","You want to check the weather before choosing the ridge or the lake."]
+  ["Vera runs a cinema that plays long films straight through.","Ask her to try one bathroom break during a three-hour film."],
+  ["Kit is picking every song at the party.","See if Kit will let each guest request one song."],
+  ["Pip wants to keep pineapple off the pizza menu.","Ask Pip to try it on Friday. See who orders a slice."],
+  ["Jo thinks sitting in a certain seat helped the team win.","Ask Jo how a seat could change the score."],
+  ["Nix wants the arcade leaderboard to count only games played on one credit.","Pitch a second leaderboard for players who use continues."],
+  ["Bea wants your group to buy expensive concert tickets tonight.","Get them to check other options before anyone pays."],
+  ["A new player wants to undo a move. Felix says the move has to stand.","Ask Felix to give everyone one take-back while they learn."],
+  ["Ruth wants your hiking group to take the ridge trail at sunrise.","Get Ruth to check the weather before picking a trail."]
 ];
-let startingTopic=false,impactTimer;
-function openGoal(start){
-  startingTopic=start;$("fileBack").textContent=start?"Start":"Back";
-  if(!$("file").open)$("file").showModal();
-  $("fileBack").focus();
+let impactTimer,streetTimer,tallyFrame,whisperIndex=0;
+const whispers=()=>[...setups[opponent().portrait],"Seven people will speak up. Name the fallacy each one uses."];
+function sayWhisper(){
+  $("whisperCount").textContent="IN CONFIDENCE  /  "+(whisperIndex+1)+" OF 3";
+  $("whisperLine").textContent=whispers()[whisperIndex];
+  $("whisperCue").textContent=whisperIndex===2?"Face the crowd  ›":"Listen  ›";
+  if(!reducedMotion.matches)$("whisperLine").animate([{opacity:0,translate:"0 5px"},{opacity:1,translate:"0 0"}],{duration:270});
 }
-$("caseBtn").onclick=()=>openGoal(false);
-$("fileBack").onclick=()=>$("file").close();
-$("file").addEventListener("close",()=>{
-  if(!startingTopic)return;
-  startingTopic=false;
-  if(!playing)return;
-  state.introSeen=true;save();render();
-  document.querySelector(".reading").focus({preventScroll:true});
-});
+function openWhisper(){
+  if($("whisper").open)return;
+  whisperIndex=0;$("whisper").classList.remove("leaving");$("whisperStep").disabled=false;
+  sayWhisper();$("whisper").showModal();$("whisperStep").focus();
+}
+$("whisperStep").onclick=()=>{
+  if(rollover())return;
+  if(whisperIndex<2){whisperIndex++;sayWhisper();tone([247,294]);return;}
+  $("whisperStep").disabled=true;$("whisper").classList.add("leaving");
+  streetTimer=setTimeout(()=>{
+    state.introSeen=true;save();$("whisper").close();render();
+    if(!reducedMotion.matches)$("world").animate([{transform:"scale(1.6)",filter:"grayscale(1)"},{transform:"scale(1)",filter:"grayscale(0)"}],{duration:920,easing:"cubic-bezier(.2,.7,.2,1)"});
+    document.querySelector(".reading").focus({preventScroll:true});
+  },reducedMotion.matches?0:720);
+};
+$("whisper").oncancel=e=>{e.preventDefault();location.hash="menu";};
+$("caseBtn").onclick=()=>{$("file").showModal();$("fileBack").focus();};
+$("fileBack").textContent="Back";$("fileBack").onclick=()=>$("file").close();
+function showRecap(){
+  const daily=mode==="daily",hasBase=daily||Number.isFinite(state.caseStartPoints);
+  const total=state.points-(daily?0:(state.caseStartPoints??0));
+  $("recapTopic").textContent=opponent().topic;
+  $("recapHits").textContent=state.history.filter(Boolean).length+" / 7 correct"+(hasBase?"":" · Showing your Endless run total");
+  $("recapMarks").replaceChildren(...state.history.map((hit,i)=>{
+    const mark=document.createElement("span");mark.textContent=hit?"◆":"×";
+    mark.style.setProperty("--order",i);return mark;
+  }));
+  const pulls=(state.pulls||[]).filter(item=>item&&item.points>0);
+  // Earlier versions only retained the last answer and the aggregate score.
+  if(!state.pulls?.[state.turn]&&state.award>0&&state.pick)pulls.push({name:state.pick,points:state.award});
+  const highest=Math.max(0,...pulls.map(p=>p.points));
+  const list=$("recapPulls");list.replaceChildren();
+  const names=new Map();
+  for(const p of pulls.filter(p=>p.points===highest))names.set(p.name,(names.get(p.name)||0)+1);
+  for(const [name,count] of names){
+    const li=document.createElement("li");
+    li.textContent=name+(count>1?" ×"+count:"")+"  ·  "+tierFor(highest)+"  +"+highest;
+    li.style.setProperty("--order",list.children.length);list.append(li);
+  }
+  if(!names.size){const li=document.createElement("li");li.textContent=state.history.some(Boolean)?"Earlier pull details weren’t saved.":"No pulls this round.";list.append(li);}
+  else if((state.pulls||[]).filter(Boolean).length<7){const li=document.createElement("li");li.textContent="Showing saved pulls only.";list.append(li);}
+  $("recapNext").textContent=daily?"Play Endless":"Next topic";
+  if(!$("recap").open)$("recap").showModal();
+  cancelAnimationFrame(tallyFrame);const start=performance.now();
+  function count(now){
+    const t=reducedMotion.matches?1:Math.min(1,(now-start)/1100);
+    $("recapPoints").textContent=Math.round(total*(1-(1-t)**3))+" pts";
+    if(t<1)tallyFrame=requestAnimationFrame(count);
+  }
+  count(start);
+}
+$("recapHome").onclick=()=>{location.hash="menu";};
+$("recapNext").onclick=()=>{
+  if(rollover())return;
+  $("recap").close();
+  if(mode==="daily"){location.hash="endless";return;}
+  state.caseStartPoints=state.points;state.pulls=[];state.turn=0;state.introSeen=false;state.history=[];state.pos++;
+  if(state.pos===state.deck.length){state.deck=opponentOrder(state.deck.at(-1));state.pos=0;}
+  state.pick=null;state.typed="";save();render();
+};
 function switchMode(next){mode=next;day=localDay();load();render();}
 function showPhase(){
   clearTimeout(impactTimer);$("impact").hidden=true;
-  if($("file").open){startingTopic=false;$("file").close();}
+  clearTimeout(streetTimer);cancelAnimationFrame(tallyFrame);
+  for(const id of ["file","whisper","recap"])if($(id).open)$(id).close();
   const hash=location.hash.slice(1);
   playing=hash==="daily" || hash==="endless";
   document.body.dataset.phase=playing?"play":"title";
   $("titleScreen").hidden=playing;$("run").hidden=!playing;$("home").hidden=!playing;
   switchMode(playing?hash:"daily");
+  if(playing&&state.turn===6&&state.pick)showRecap();
   if(playing){document.querySelector(".reading").focus({preventScroll:true});tone([392,330,262]);}
   else if(document.activeElement===$("home") || location.hash==="#menu")$("begin").focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -117,7 +172,7 @@ $("begin").onclick=()=>{location.hash="daily";};
 $("home").onclick=()=>{location.hash="menu";};
 $("instructions").onclick=()=>$("help").showModal();
 $("closeHelp").onclick=()=>$("help").close();
-function rollover(){if(localDay()!==day){switchMode(mode);return true;}return false;}
+function rollover(){if(localDay()!==day){showPhase();return true;}return false;}
 setInterval(rollover,10000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)rollover();});
 const normalize=s=>s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -170,13 +225,14 @@ $("form").onsubmit=e=>{
   const hit=current().answers.includes(state.pick);
   state.streak=hit?(state.streak??(state.history.length-1-state.history.lastIndexOf(false)))+1:0;
   state.award=hit?entryFor(state.pick).points:0;
+  (state.pulls??=[])[state.turn]={name:state.pick,points:state.award};
   state.points+=state.award;
   state.correct+=Number(hit);state.reviewed++;state.history.push(hit);state.history=state.history.slice(-7);
   save();render();fileLeaf(hit);$("next")?.focus({preventScroll:true});window.scrollTo(0,0);
 };
 function render(){
   closeList();
-  const daily=mode==="daily",done=daily && state.reviewed===7;
+  const daily=mode==="daily",done=daily&&state.reviewed===7;
   const rival=opponent(), record=current();
 
   const seat=(rival.portrait+state.turn)%seats.length;
@@ -191,10 +247,10 @@ function render(){
     const item=document.createElement("li");item.textContent=line;return item;
   }));
   const needsIntro=playing&&state.turn===0&&!state.pick&&!state.introSeen;
-  if(needsIntro)openGoal(true);
+  if(needsIntro)openWhisper();
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
   $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
-  $("begin").textContent=done?"Review daily":state.reviewed?"Resume daily":"Play daily";
+  $("begin").textContent="Daily Challenge";
   $("mission").textContent=rival.topic;
   document.querySelectorAll(".title-track i").forEach((mark,i)=>mark.className=i<state.history.length?(state.history[i]?"hit":"miss"):"");
   $("logTitle").textContent=daily?"Daily debate":"Endless debate";
@@ -214,14 +270,11 @@ function render(){
   const summary=document.createElement("summary");summary.textContent="Review";
   const original=document.createElement("p");original.textContent=record.quote;
   exchange.append(summary,original);
-  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next debate":"Hear the crowd";
+  const next=document.createElement("button");next.id="next";next.textContent=state.turn===6?"See final tally":"Hear the crowd";
   next.onclick=()=>{
     if(rollover())return;
-    if(done){location.hash="endless";return;}
-    if(state.turn===6){
-      state.turn=0;state.introSeen=false;state.history=[];state.pos++;
-      if(state.pos===state.deck.length){state.deck=opponentOrder(rival.portrait);state.pos=0;}
-    }else state.turn++;
+    if(state.turn===6){showRecap();return;}
+    state.turn++;
     state.pick=null;state.typed="";save();render();turnPage();document.querySelector(".reading").focus({preventScroll:true});window.scrollTo(0,0);
   };
   const award=document.createElement("strong");
@@ -245,7 +298,6 @@ function render(){
   }
   if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";exchange.append(closing);}
   if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";exchange.append(badge);}
-  if(done){const final=document.createElement("p");final.textContent="Debate complete · "+state.correct+" of 7 correct · "+state.points+" pts. Your next debate opens at local midnight.";panel.append(final);}
   panel.append(next);
 }
 $("endless").onclick=()=>{location.hash="endless";};
@@ -279,8 +331,8 @@ $("sound").onclick=async()=>{
 function fileLeaf(hit){
   const rare=state.award===35,impact=$("impact");
   impact.dataset.kind=rare?"rare":hit?"hit":"miss";
-  impact.querySelector("b").textContent=rare?"PINPOINT!":hit?"COUNTER!":"OFF TARGET!";
-  impact.querySelector("small").textContent=rare?"RARE  +35":hit?"+"+state.award:"MISS";
+  impact.querySelector("b").textContent=rare?"PINPOINT!":hit?"COUNTER!":"???";
+  impact.querySelector("small").textContent=rare?"RARE  +35":hit?"+"+state.award:"MISSED!";
   clearTimeout(impactTimer);impact.hidden=false;
   impactTimer=setTimeout(()=>{impact.hidden=true;},rare?1380:980);
   const sealed=mode==="daily" && state.reviewed===7;

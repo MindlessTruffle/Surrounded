@@ -116,7 +116,7 @@ body{background:var(--paper)}
 @media(max-height:550px){.key-art{width:48px}}
 /* The opening is a stage with a single action dock, like Krillion's surface. */
 body[data-phase=title] #world{visibility:hidden}
-body[data-phase=title]{background:#faf6ed url(chamber.webp) center top / cover no-repeat}
+body[data-phase=title]{background:#fef4e8}
 .title-screen{display:grid;grid-template-rows:1fr auto 1fr auto;align-items:end;justify-items:center;justify-content:stretch;gap:0;width:100%;padding:0}
 .title-lockup{grid-row:1;align-self:end;margin-bottom:clamp(5px,2vh,24px)}
 .title-lockup h1{margin:0 0 10px;line-height:.82}
@@ -133,12 +133,6 @@ body[data-phase=title]{background:#faf6ed url(chamber.webp) center top / cover n
 .title-meta .title-track{margin:0;gap:4px}.title-meta .title-track i{width:6px;height:6px}
 @media(max-width:600px){.title-meta{gap:6px;padding-inline:7px}.title-meta #mission{font-size:16px}.title-actions #begin:before,.title-actions #begin:after{margin:0 .22em}}
 @media(max-height:460px){.key-art{width:64px}.title-actions #begin,.title-actions #endless{min-height:38px}.title-lockup{margin-bottom:2px}}
-#ink-world{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-body[data-phase=title][data-art=svg] #world{visibility:visible}
-#art-mode{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:5;font:19px/1 Arcade,monospace;min-height:40px;padding:6px 10px;background:#242424;color:#fafafa;border:2px solid #ececec;box-shadow:2px 2px #151515}
-#art-mode strong{font-weight:normal;text-decoration:underline;text-underline-offset:3px}
-#art-mode[aria-pressed=true]{background:#eee;color:#171717;border-color:#222}
-@media(max-width:950px),(max-height:500px){main{padding-bottom:max(60px,calc(env(safe-area-inset-bottom) + 54px))}}
 
 .title-actions #endless{background:#b6c7b1;color:#202b24}
 @media(max-aspect-ratio:1/1){
@@ -152,19 +146,36 @@ body[data-phase=title][data-art=svg] #world{visibility:visible}
 .title-lockup h1{width:min(610px,86vw,85vh);margin:0 auto 2px;transform:none;line-height:0;text-shadow:none;-webkit-text-stroke:0}
 .wordmark{display:block;width:100%;height:auto;overflow:visible}
 @media(max-height:460px){.title-lockup h1{width:min(64vw,84vh)}}
+body[data-phase=title]::before{content:"";position:fixed;left:50%;top:48%;width:min(100vw,93dvh);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;background:url(chamber.webp) center/contain no-repeat;mask-image:radial-gradient(closest-side,#000 98%,transparent 104%)}
+.title-lockup{z-index:1}
+.title-actions #endless{background:#ededeb;color:#181818}
+.title-actions #begin{background:#ffdc39;color:#231d12}
+.utilities,.title-lockup p,.title-meta,#run,#help,#file,#library,#recap,#impact[data-kind=hit],#impact[data-kind=rare]{filter:grayscale(1)}
+#impact[data-kind=miss]{--burst:#ee273d}
+#impact[data-kind=miss] b{color:#ff4d54;letter-spacing:.08em;animation:miss-stagger .5s ease-out both}
+@keyframes miss-stagger{0%{scale:.55;rotate:-15deg}45%{scale:1.16;rotate:7deg}100%{scale:1;rotate:0deg}}
+#whisper{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;border:0;background:#161616;overflow:hidden;box-shadow:none}
+#whisperStep{isolation:isolate;position:relative;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;border:0;border-radius:0;padding:16px 16px max(6dvh,env(safe-area-inset-bottom));background:transparent;box-shadow:none;color:white;text-align:left}
+#whisperStep::before{content:"";position:absolute;z-index:-2;inset:0;background:url(chamber-portrait.webp) center 42%/cover no-repeat;transition:filter .65s,transform .72s,opacity .72s}
+#whisperStep::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(transparent 45%,#1119 100%)}
+.whisper-caption{display:grid;width:min(680px,100%);gap:8px;border-left:5px solid #eee;padding:12px 20px;background:#151515f2;box-shadow:6px 5px #0007;transform:rotate(-1deg);transition:opacity .25s}
+#whisperCount,#whisperCue{font:18px/1 Arcade,monospace;color:#dcdcdc;letter-spacing:.08em}
+#whisperLine{font:clamp(28px,4vw,50px)/.98 Arcade,monospace;color:white}
+#whisperCue{text-align:right}
+#whisper.leaving #whisperStep::before{filter:grayscale(1);transform:scale(.93);opacity:0}
+#whisper.leaving .whisper-caption{opacity:0}
+#recap{width:min(490px,92vw);color:#171717;background:#fcf9f0;border:3px solid #151515;box-shadow:7px 7px #161616;max-height:88dvh}
+#recap[open]{animation:recap-in .33s ease-out}
+#recapTitle{font:italic 900 clamp(32px,6vw,54px)/1 Arial,sans-serif;letter-spacing:-.06em;text-transform:uppercase}
+#recapTopic{margin:.45em 0;font:italic 18px Georgia,serif}
+#recapPoints{display:block;font:clamp(60px,9vw,94px)/1 Arcade,monospace;letter-spacing:-.035em}
+#recapHits,#recap h3,.recap-actions button{font:22px/1 Arcade,monospace}
+#recap h3{text-transform:uppercase;border-top:2px solid;padding-top:12px;margin-bottom:4px}
+#recapPulls{list-style:none;margin:0;padding:0}#recapPulls li{padding:7px 0;border-bottom:1px solid #aaa;font:20px Arcade,monospace;animation:recap-in .35s backwards;animation-delay:calc(.15s + var(--order,0)*.12s)}
+.recap-actions{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
+@keyframes recap-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0}}
+@media(max-aspect-ratio:1/1){.title-lockup{margin-top:clamp(0px,2vh,20px)}.key-art{top:48%;width:clamp(56px,18vw,122px)}}
 
-/* Switch compositions before a center crop would cut off the side galleries. */
-@media(max-aspect-ratio:4/3){
-  body[data-phase=title]{background-image:url(chamber-portrait.webp)}
-}
-/* On tall split-screen windows, crop the clearing before cropping the crowd. */
-@media(max-aspect-ratio:863/1823){
-  body[data-phase=title][data-art=illustrated]::before,
-  body[data-phase=title][data-art=illustrated]::after{
-    content:"";position:fixed;inset:0 50% 0 0;pointer-events:none;
-    background:url(chamber-portrait.webp) left top / auto 100% no-repeat;
-  }
-  body[data-phase=title][data-art=illustrated]::after{inset:0 0 0 50%;background-position:right top;z-index:-1}
-  body[data-phase=title][data-art=illustrated]{isolation:isolate;background-image:none}
-  body[data-phase=title][data-art=illustrated]::before{z-index:-1}
-}
+@media(max-aspect-ratio:2/3){#whisperStep::before{background-size:auto 80%;background-position:center top}#whisperStep{padding-bottom:max(6dvh,env(safe-area-inset-bottom))}}
+
+#recapMarks{display:flex;gap:7px;margin:8px 0 14px}#recapMarks span{background:#222;color:white;display:grid;place-items:center;width:1.5em;height:1.5em;font:20px Arcade,monospace;animation:recap-in .24s backwards;animation-delay:calc(var(--order)*.12s)}
