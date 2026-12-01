@@ -16,3 +16,92 @@ dialog{width:min(500px,92vw);max-height:82dvh;overflow:auto;color:#251a1b;backgr
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 #arrival{inset:max(14vh,20px) 0 auto}body[data-phase=entry] .shade{background:linear-gradient(180deg,#100c1255,transparent 54%)}
+
+/* Native artwork stays at display resolution. The camera changes with the speaker. */
+#world {
+  image-rendering:auto;
+  background:#160c10 url("stage.svg") center / cover no-repeat;
+}
+#world[data-view=heckler] {background-position:var(--seat-pan) 58%;background-size:auto max(126vh,77vw)}
+#world[data-view=debater] {background-position:50% 44%;background-size:auto max(110vh,66vw)}
+body[data-phase=play] .shade {background:linear-gradient(0deg,#110c12ad,transparent 26%,#130c1245 90%)}
+body[data-phase=play] main {background:linear-gradient(90deg,transparent 8%,#160e1440 58%,transparent 92%)}
+.reading {width:min(1120px,100%);padding:clamp(12px,2vh,28px) 0 clamp(20px,5vh,60px)}
+.passage h2 {font:600 clamp(17px,1.45vw,23px)/1.2 Georgia,serif;color:#fae6d6;text-shadow:0 1px 5px #120d12;margin:5px 0 12px}
+.faceoff {display:grid;grid-template-columns:minmax(135px,.85fr) minmax(0,1.5fr);align-items:center;gap:clamp(8px,1.8vw,26px);text-align:left}
+.speaker-stage {position:relative;align-self:end;min-width:0;overflow:hidden;isolation:isolate}
+.speaker-stage:after {content:"";position:absolute;inset:auto 4% 0;height:4px;background:linear-gradient(90deg,transparent,#8c393a,#30181e,transparent)}
+#speakerArt {width:min(100%,37vh);aspect-ratio:1;margin:0 auto;background:url("voices.svg") 0 0 / 300% 200% no-repeat;image-rendering:auto;transform-origin:center bottom}
+.testimony {position:relative;padding:12px 0 12px clamp(13px,2vw,28px);border-left:3px solid #ee5c51;background:linear-gradient(90deg,#170e15e8,#160d13c2 75%,#150b1200)}
+.testimony:before {content:"";position:absolute;left:-18px;top:29%;border-block:6px solid transparent;border-right:16px solid #ee5c51}
+.voice {justify-content:flex-start;font:600 12px/1.3 Arial,sans-serif;letter-spacing:.105em;flex-wrap:wrap}
+#quote {font:normal clamp(25px,3.05vw,48px)/1.11 Georgia,serif;text-align:left;margin:10px 0 2px;max-width:25em;text-wrap:pretty}
+body[data-shot=debater] .faceoff {grid-template-columns:minmax(0,1.5fr) minmax(135px,.85fr)}
+body[data-shot=debater] .speaker-stage {grid-column:2;grid-row:1}
+body[data-shot=debater] .testimony {grid-column:1;grid-row:1;background:linear-gradient(270deg,#170e15ee,#160d13b9 75%,transparent);border:0;border-right:3px solid #f5c5a4;padding:12px clamp(13px,2vw,28px) 12px 6px}
+body[data-shot=debater] .testimony:before {left:auto;right:-18px;border-right:0;border-left:16px solid #f5c5a4}
+body[data-shot=debater] #result {max-width:760px}
+#result details {font:15px/1.4 Georgia,serif;color:#eed3c4;margin:6px 0}
+#result summary {cursor:pointer;width:fit-content}
+.sheet-enter {animation:none}
+body[data-shot=heckler] .sheet-enter #speakerArt,body[data-shot=heckler] .game:not([hidden]) #speakerArt {animation:rise-to-object .48s cubic-bezier(.16,.77,.24,1) both}
+body[data-shot=debater] #speakerArt {animation:reverse-cut .23s ease-out}
+@keyframes rise-to-object {from{transform:translateY(38%) scale(.91)}65%{transform:translateY(-1%) scale(1.01)}to{transform:none}}
+@keyframes reverse-cut {from{transform:translateX(12px)}to{transform:none}}
+#result .precision-note {font-size:15px}
+@media(max-width:650px){
+ .faceoff {grid-template-columns:minmax(64px,23%) minmax(0,1fr);gap:5px}
+ body[data-shot=debater] .faceoff {grid-template-columns:minmax(0,1fr) minmax(64px,23%)}
+ .speaker-stage {align-self:center}
+ #speakerArt {width:100%}
+ .voice {font-size:10px;gap:4px}
+ #quote {font-size:clamp(20px,5.5vw,30px);line-height:1.12;margin:6px 0 0}
+ .testimony {padding:8px 3px 8px 10px}
+ .testimony:before {left:-10px;border-right-width:8px}
+ body[data-shot=debater] .testimony:before {right:-10px;border-left-width:8px}
+ .reading {padding-bottom:16px}
+}
+
+/* Broadcast stage: solid inks, clear speaker geography and a readable title lockup. */
+:root{--pixel:"Arial",sans-serif;--paper:#fff4e4}
+body{font:16px/1.35 Arial,sans-serif}
+button,input{font-family:Arial,sans-serif}
+button{font-weight:650}
+.utilities button,.hud{font-size:14px}
+.hud{gap:12px}.score{font-variant-numeric:tabular-nums}
+.title-screen{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);grid-template-rows:auto auto;align-content:center;justify-content:normal;justify-items:start;gap:24px 0;width:min(1080px,100%);margin:auto;padding:26px 0 32px}
+.title-lockup{grid-column:1;transform:none;text-shadow:none;text-align:left;z-index:1}
+.topline{display:block;color:#ffb0a1;font:800 16px/1 Arial,sans-serif;letter-spacing:.22em;margin-bottom:10px}.topline:after,.topline:before{display:none}
+.title-lockup h1{font:900 clamp(57px,min(8.7vw,12vh),126px)/.85 Arial,sans-serif;letter-spacing:-.08em;text-shadow:none;margin:0 0 17px}
+.title-lockup h1 span+span{margin-top:0}
+.title-lockup p{background:none;margin:0;padding:0;max-width:37ch;color:#fff1e4;font:500 clamp(16px,1.6vw,22px)/1.4 Arial,sans-serif}
+body[data-phase=title] .shade{background:linear-gradient(90deg,#150e16ed 4%,#180f17dd 34%,#160e1777 60%,transparent)}
+.menu-hero{grid-column:2;grid-row:1 / span 2;align-self:center;width:min(100%,58vh);aspect-ratio:1;background:url(voices.svg) 100% 100% / 300% 200%;border-bottom:5px solid #cf4543}
+.boarding{grid-column:1;text-align:left;background:#1f131bea;box-shadow:none;border:1px solid #774247;border-left:4px solid var(--red);padding:12px 15px 6px;width:min(355px,100%)}.mode-select button{font-size:15px}#mission{font:15px/1.35 Arial,sans-serif;color:#f1d3ca}#begin{font:800 20px/1.2 Arial,sans-serif}#instructions{font-size:13px;min-height:32px}
+#arrival p{font:900 clamp(26px,5vw,66px)/1 Arial,sans-serif;letter-spacing:-.04em}
+body[data-phase=entry][data-beat=tie] #arrival:before{content:"";position:fixed;inset:0;background:#17131b url(voices.svg) 100% 90% / auto 480% no-repeat;z-index:-1}
+body[data-phase=entry][data-beat=stride] #world{background-position:29% 57%;background-size:auto max(135vh,80vw)}
+body[data-phase=entry][data-beat=plant] #world{background-position:center 60%;background-size:auto max(116vh,72vw)}
+body[data-phase=entry][data-beat=plant] .shade{box-shadow:inset 0 -5px #dd524a}
+.statement-label,.chapter .location,.filetab{font:700 12px/1.4 Arial,sans-serif;letter-spacing:.11em}
+.passage h2{font:600 clamp(16px,1.5vw,22px)/1.25 Arial,sans-serif}
+.voice{font-size:12px}
+.testimony,body[data-shot=debater] .testimony{background:#19121aeb}
+.testimony #quote{font:600 clamp(24px,2.7vw,40px)/1.16 Arial,sans-serif;letter-spacing:-.04em}
+#speakerArt{background-image:url(voices.svg);width:min(100%,36vh)}
+.shade.hit{animation:none}
+#result h2{font:700 20px/1.2 Arial,sans-serif}
+form label,#search,.field input,.field button{font-size:16px}
+#submit,#next,#fileBack{font:700 16px/1.3 Arial,sans-serif}.option-value{font-size:12px}
+.award{font:700 14px/1.5 Arial,sans-serif}dialog h2{font:750 30px/1.05 Arial,sans-serif}.facts dt,dt{font-size:17px}
+@media(max-width:740px){
+ .title-screen{grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr);column-gap:0;padding-inline:2vw}
+ .title-lockup h1{font-size:clamp(42px,10vw,70px)}.menu-hero{width:120%;margin-left:-18%;align-self:start;margin-top:8px}
+ .boarding{grid-column:1 / -1;width:min(355px,100%)}.title-lockup p{font-size:16px}
+ .hud,.utilities button{font-size:13px}.voice{font-size:10px}.testimony #quote{font-size:clamp(19px,4.7vw,28px)}
+}
+@media(max-height:520px){.title-screen{gap:10px;padding:8px 0}.title-lockup h1{font-size:48px}.title-lockup p{font-size:15px}.menu-hero{max-height:50vh;width:auto;height:50vh}.reading{padding-block:5px}.testimony #quote{font-size:22px}}
+body[data-phase=entry][data-beat=tie] #arrival p,body[data-phase=entry][data-beat=stride] #arrival p{visibility:hidden}
+body[data-phase=entry][data-beat=tie] .shade:after{content:"";position:fixed;inset:0;background:#f45649;clip-path:polygon(0 68%,100% 5%,100% 9%,0 72%);animation:opening-slash .25s ease-out both}
+@keyframes opening-slash{from{transform:translateX(-90%)}to{transform:translateX(20%)}}
+#result[data-sealed=true]:before{content:"DEBATE COMPLETE"}

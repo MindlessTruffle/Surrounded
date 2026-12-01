@@ -123,37 +123,45 @@ $("form").onsubmit=e=>{
   state.award=hit?entryFor(state.pick).points:0;
   state.points+=state.award;
   state.correct+=Number(hit);state.reviewed++;state.history.push(hit);state.history=state.history.slice(-7);
-  save();render();fileLeaf(hit);$("next")?.focus();
+  save();render();fileLeaf(hit);$("next")?.focus({preventScroll:true});window.scrollTo(0,0);
 };
 function render(){
   closeList();
   const daily=mode==="daily",done=daily && state.reviewed===7;
   const rival=opponent(), record=current();
 
-  setHall(playing,rival.portrait*7+state.turn);
-  const caseNo="CASE "+String(rival.portrait+1).padStart(3,"0");
+  const seat=(rival.portrait+state.turn)%seats.length;
+  const shot=state.pick?"debater":"heckler";
+  document.body.dataset.shot=shot;
+  setHall(playing,seat,shot);
+  const cell=state.pick?5:(rival.portrait+state.turn)%5;
+  $("speakerArt").style.backgroundPosition=(cell%3*50)+"% "+(Math.floor(cell/3)*100)+"%";
+  const caseNo="DEBATE "+String(rival.portrait+1).padStart(3,"0");
   document.querySelector(".location").textContent=caseNo;
   $("fileNo").textContent=caseNo+" / "+(daily?"DAILY":"ENDLESS");
   $("fileTitle").textContent=rival.topic;$("fileVoice").textContent=rival.name+" · "+rival.role;
   $("fileSetting").textContent=settings[rival.portrait];$("fileBrief").textContent=briefs[rival.portrait];
-  $("rivalName").textContent=state.turn===0?rival.name:seats[(rival.portrait+state.turn)%seats.length];
-  $("rivalRole").textContent=state.turn===0?rival.role:"From the crowd";
-  $("begin").textContent=done?"Review case":state.reviewed?"Return to the floor":"Enter the hall";
-  $("mission").textContent=daily?rival.topic:"Eight cases · Seven exchanges each";
+  $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
+  $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
+  $("begin").textContent=done?"Review case":state.reviewed?"Return to the floor":"Take the stage";
+  $("mission").textContent=daily?rival.topic:"Eight debates · Seven exchanges each";
   $("daily").setAttribute("aria-pressed",String(daily));$("endless").setAttribute("aria-pressed",String(!daily));
   $("logTitle").textContent=daily?"Daily debate":"Endless debate";
   $("date").textContent=daily?new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"Independent study";
   $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
-  $("scene").textContent=rival.topic;$("quote").textContent=record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  $("scene").textContent=rival.topic;$("quote").textContent=state.pick?record.reply:record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("points").textContent=state.points;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
   $("form").hidden=!!state.pick;$("answer").value="";$("hint").textContent="";
   const panel=$("result");panel.hidden=!state.pick;panel.replaceChildren();if(!state.pick)return;
   const hit=state.history.at(-1);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
-  const title=document.createElement("h2");title.textContent=(hit?"Objection sustained":"Missed objection")+" · "+(hit?state.pick:record.answers[0]);
-  const p=document.createElement("p");p.className="rebuttal";p.textContent=(hit?"You":"Case notes")+" › “"+record.reply+"”";
-  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next case":"Hear the crowd";
+  const title=document.createElement("h2");title.textContent=(hit?"Counter landed":"Missed the fallacy")+" · "+(hit?state.pick:record.answers[0]);
+  const exchange=document.createElement("details");
+  const summary=document.createElement("summary");summary.textContent="Review their argument";
+  const original=document.createElement("p");original.textContent=record.quote;
+  exchange.append(summary,original);
+  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next debate":"Hear the crowd";
   next.onclick=()=>{
     if(rollover())return;
     if(done){location.hash="endless";return;}
@@ -167,7 +175,7 @@ function render(){
   award.className="award";award.dataset.points=state.award;
   award.textContent=hit?tierFor(state.award)+" · +"+state.award+" pts":"+0 pts";
   title.append(" ",award);
-  panel.append(title,p);
+  panel.append(title,exchange);
   const alternatives=record.answers.filter(name=>name!==state.pick).sort((a,b)=>entryFor(b).points-entryFor(a).points);
   if(alternatives.length){
     const other=document.createElement("small");

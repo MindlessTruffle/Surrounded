@@ -2,9 +2,9 @@
 
 [Play on GitHub Pages](https://mindlesstruffle.github.io/the-slippery-slope/).
 
-Walk into a crimson debate hall as a faceless, suited debater. Open the casefile for your brief, then answer seven challenges from the audience. Name the fallacy in their argument to deliver your rebuttal. Each daily debate uses seven distinct primary fallacies. Endless mode rotates through eight audience-led cases. The entrance is skippable and respects reduced-motion preferences. Names, aliases, alternative answers and unambiguous typos earn credit.
+Walk into a crimson debate hall as a faceless, suited debater. Read the debate brief, then face seven challenges from the audience. One silhouette rises to speak. Delivering a counter cuts to the suited debater and their reply. Name the fallacy in their argument to deliver your rebuttal. Each daily debate uses seven distinct primary fallacies. Endless mode rotates through eight audience-led cases. The entrance is skippable and respects reduced-motion preferences. Names, aliases, alternative answers and unambiguous typos earn credit.
 
-Correct objections score once per exchange. Common answers earn 10 points, Uncommon 20, and Rare 35. Each exchange explicitly lists its accepted interpretations. Rarity is game scoring, not a measurement of how frequently a fallacy occurs. Existing saves start with 10 points per previously correct answer.
+Correct counters score once per exchange. Common answers earn 10 points, Uncommon 20, and Rare 35. Each exchange explicitly lists its accepted interpretations. Rarity is game scoring, not a measurement of how frequently a fallacy occurs. Existing saves start with 10 points per previously correct answer.
 
 Daily rotation follows the local calendar date. Both modes save progress in this browser. Debate saves use a separate key from the earlier standalone statement game.
 
