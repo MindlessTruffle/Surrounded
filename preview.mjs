@@ -7,4 +7,4 @@ createServer(async(req,res)=>{
   if(!assets.has(path)){res.writeHead(404).end();return;}
   try{const data=await readFile(new URL("./docs/"+path,import.meta.url));res.writeHead(200,{"Content-Type":assets.get(path)+"; charset=utf-8","Cache-Control":"no-cache"}).end(data);}
   catch{res.writeHead(500).end("Could not read game file.");}
-}).on("error",error=>{console.error(error.message);process.exit(1);}).listen(port,"127.0.0.1",()=>console.log("The Slippery Slope: http://127.0.0.1:"+port+"/"));
+}).on("error",error=>{console.error(error.message);process.exit(1);}).listen(port,"127.0.0.1",()=>console.log("Surrounded: http://127.0.0.1:"+port+"/"));

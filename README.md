@@ -1,4 +1,4 @@
-# The Slippery Slope
+# Surrounded
 
 [Play on GitHub Pages](https://mindlesstruffle.github.io/the-slippery-slope/).
 
