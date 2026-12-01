@@ -5,7 +5,7 @@
 <details class="utilities"><summary aria-label="Game menu"><span aria-hidden="true">☰ MENU</span></summary><div class="menu-items"><button id="home" hidden><canvas class="icon" data-icon="home" width="8" height="8" aria-hidden="true"></canvas> Title screen</button><button id="caseBtn">Your goal</button><button id="index"><canvas class="icon" data-icon="index" width="8" height="8" aria-hidden="true"></canvas> Index</button><button id="sound" aria-label="Turn sound on" aria-pressed="false" title="Toggle sound"><canvas class="icon" data-icon="sound" width="8" height="8" aria-hidden="true"></canvas></button></div></details>
 <section class="title-screen" id="titleScreen" aria-label="Title screen">
 <div class="title-lockup"><h1><span class="sr">Surrounded</span>
-<svg class="wordmark" viewBox="0 0 432 158" aria-hidden="true" focusable="false">
+<svg class="wordmark" viewBox="0 0 621 113" aria-hidden="true" focusable="false">
   <defs>
     <path id="wm-s" d="M65 4 57 24Q44 17 30 20L26 25Q25 28 38 32L46 35Q61 41 55 57L51 69Q45 87 19 89L0 89 4 67Q19 71 33 65L36 58 19 52Q4 47 7 33L12 17Q18 3 43 3Z"/>
     <path id="wm-u" d="M9 5 29 4 21 59Q20 67 29 66Q36 65 38 56L46 3 65 2 56 62Q52 84 27 85Q-1 87 2 64Z"/>
@@ -14,24 +14,26 @@
     <path id="wm-n" d="M10 5 27 3 39 43 46 2 63 1 51 81 33 84 21 44 15 83 0 85Z"/>
     <path id="wm-d" fill-rule="evenodd" d="M10 4 37 2Q67 0 62 27L57 56Q53 79 30 82L0 86ZM29 23 23 64 29 63Q36 61 38 51L42 29Q43 20 35 22Z"/>
     <path id="wm-e" d="M10 5 57 1 53 21 29 23 27 35 49 33 46 50 24 52 22 65 49 62 45 80 0 86Z"/>
-    <g id="wm-type">
-      <g transform="translate(133 3) scale(.84 .76)">
-        <use href="#wm-s"/><use href="#wm-u" x="61"/><use href="#wm-r" x="120"/>
-      </g>
-      <g transform="translate(10 67) scale(.99 .92)">
-        <use href="#wm-r"/><use href="#wm-o" x="59"/><use href="#wm-u" x="119"/>
-        <use href="#wm-n" x="178"/><use href="#wm-d" x="237"/><use href="#wm-e" x="296"/><use href="#wm-d" x="349"/>
-      </g>
+    <g id="wm-type" transform="translate(0 5)">
+      <use href="#wm-s" x="12"/>
+      <use href="#wm-u" x="72"/>
+      <use href="#wm-r" x="132"/>
+      <use href="#wm-r" x="191"/>
+      <use href="#wm-o" x="250"/>
+      <use href="#wm-u" x="310"/>
+      <use href="#wm-n" x="370"/>
+      <use href="#wm-d" x="430"/>
+      <use href="#wm-e" x="490"/>
+      <use href="#wm-d" x="543"/>
     </g>
   </defs>
   <g stroke-linejoin="round">
-    <path d="M9 76 119 66 132 8 305 2 293 58 426 55 414 142 239 145 218 157 218 145 3 153Z" fill="#233b32" stroke="#f7ead2" stroke-width="4"/>
-    <path d="m23 143 377-12 -4 7 -163 4 -12 9 1-9Z" fill="#c36949"/>
+    <path d="M14 4 617 2 601 95 350 98 331 111 332 98 3 101Z" fill="#233b32" stroke="#f7ead2" stroke-width="4"/>
+    <path d="M16 94 595 87 591 93 347 96 336 103 337 96Z" fill="#c36949"/>
     <use href="#wm-type" transform="translate(-2 4)" fill="#bd7453" stroke="#202822" stroke-width="5"/>
     <use href="#wm-type" fill="#f9eac7" stroke="#232a23" stroke-width="2.6" paint-order="stroke fill"/>
   </g>
 </svg></h1><p>Face the crowd. Name the fallacy.</p></div>
-<div class="key-art" aria-hidden="true"></div>
 <div class="boarding"><div class="title-actions"><button id="endless">Endless <span aria-hidden="true">∞</span></button><button id="begin">Daily Challenge</button></div>
 <div class="title-meta"><p id="mission"></p><div class="title-track" aria-label="Daily progress"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button id="instructions">How to play</button></div></div></section>
 <div class="game" id="run" hidden>

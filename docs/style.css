@@ -183,7 +183,10 @@ body[data-phase=title]::before{content:"";position:fixed;inset:0;pointer-events:
 /* Use matching scene extensions before a center crop loses either side of the crowd. */
 @media(max-aspect-ratio:1/1){body[data-phase=title]::before{background-image:url(menu-tall.webp),url(chamber.webp);background-position:center 45%}}
 @media(min-aspect-ratio:11/5){body[data-phase=title]::before{background-image:url(menu-wide.webp),url(chamber.webp)}}
-.title-lockup h1{width:min(355px,67vw,54vh);margin:0 auto 5px}
+.title-screen .title-lockup{position:fixed;left:50%;top:max(4dvh,env(safe-area-inset-top));transform:translateX(-50%);margin:0;width:max-content;text-align:center}
+.title-lockup h1{width:min(388px,76vw,52vh);margin:0 auto 4px}
+@media(max-width:600px){.title-screen .title-lockup{top:max(64px,9dvh,env(safe-area-inset-top))}}
+@media(max-height:460px) and (orientation:landscape){body[data-phase=title]::before{background-image:url(menu-wide.webp);background-position:center}body[data-phase=title] main{padding-bottom:max(4px,env(safe-area-inset-bottom))}.title-meta #instructions{min-height:24px;padding-block:2px}.title-screen .title-lockup{top:8px}.title-lockup p{font-size:12px}}
 @media(max-height:460px){.title-lockup h1{width:min(48vw,52vh)}}
 [data-points="10"]{--tier:#8fa3c4}
 [data-points="20"]{--tier:#4de3ff}
