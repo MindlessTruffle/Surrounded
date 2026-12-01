@@ -149,3 +149,6 @@ body[data-phase=title][data-art=svg] #world{visibility:visible}
   .boarding{grid-row:3}
 }
 @media(max-width:420px){.title-actions #endless{padding-inline:4px;white-space:nowrap}.title-actions #endless span{margin-left:0}}
+.title-lockup h1{width:min(610px,86vw,85vh);margin:0 auto 2px;transform:none;line-height:0;text-shadow:none;-webkit-text-stroke:0}
+.wordmark{display:block;width:100%;height:auto;overflow:visible}
+@media(max-height:460px){.title-lockup h1{width:min(64vw,84vh)}}
