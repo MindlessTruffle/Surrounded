@@ -17,7 +17,7 @@ for(let row=0;row<5;row++){
 }
 const chairs=[rows[0][4],rows[1][25],rows[0][9],rows[1][15],rows[0][12],rows[0][26],rows[0][30]];
 const depth=seats.map((_,i)=>i).sort((a,b)=>seats[a][1]-seats[b][1]);
-const hero=[642,379,130];
+const hero=[642,404,160];
 const shirts=["#b1b7a6","#e9e3d8","#929c91","#d6c8ac","#bcc2b4","#ece7dd","#a9aca1"];
 const ink="#293028", paper="#f6efdf";
 let playing=false,seat=0,shot="",key="",since=0,award=0,pending=false,frame=0;
@@ -61,7 +61,6 @@ function student(i,rise,point,reaction,accent){
 function suit(id,x,y,size){
   if(!cast.naturalWidth)return;
   const sw=cast.naturalWidth/4,sh=cast.naturalHeight/2;
-  ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);ctx.strokeStyle=ink;ctx.lineWidth=1.2;shape("M-17 -16 L16 -16 L13 29 L3 29 L0 0 L-4 29 L-13 29Z","#263a30");shape("M-14 28 L-3 28 L-3 32 L-19 32Z M3 28 L13 28 L18 32 L3 32Z",ink);ctx.restore();
   ctx.drawImage(cast,id%4*sw,sh,sw,sh,x-size/2,y-size,size,size);
 }
 function drawFloor(){
@@ -93,10 +92,10 @@ function draw(now){
   const wide=playing?Math.min(w/(w<h?1020:W),h/H):Math.max(w/W,h/H);
   const [ax,ay,size]=reply?hero:seats[seat];
   const box=document.querySelector("#speakerArt").getBoundingClientRect();
-  const close=Math.max(wide,box.width/size);
+  const close=Math.max(wide,box.width/size*(reply?1.16:1));
   const scale=wide+(close-wide)*cut;
   const tx=(w-W*wide)/2*(1-cut)+(box.left+box.width/2-ax*close)*cut;
-  const ty=(h-H*wide)/2*(1-cut)+(box.bottom-ay*close)*cut;
+  const ty=(h-H*wide)/2*(1-cut)+(box.bottom+(reply?box.width*.08:0)-ay*close)*cut;
   ctx.save();ctx.translate(tx,ty);ctx.scale(scale,scale);
   drawFloor();
   let heroDrawn=false;
