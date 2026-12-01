@@ -297,6 +297,6 @@ const icons={
   sound:["...#....","..##.#..",".###..#.","####.#.#","####.#.#",".###..#.","..##.#..","...#...."]
 };
 for(const icon of document.querySelectorAll("canvas.icon")){
-  const pen=icon.getContext("2d");pen.fillStyle="#dfc498";
+  const pen=icon.getContext("2d");pen.fillStyle="#c7c7c7";
   icons[icon.dataset.icon].forEach((row,y)=>[...row].forEach((pixel,x)=>{if(pixel==="#")pen.fillRect(x,y,1,1);}));
 }

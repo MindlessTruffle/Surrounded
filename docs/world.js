@@ -21,26 +21,30 @@ const hero=[642,404,160];
 let playing=false,seat=0,shot="",key="",since=0,award=0,pending=false,frame=0;
 const clamp=v=>Math.min(1,Math.max(0,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
-// Both drawings in a column depict the same person. Register at the planted heel.
-const portraits=[
-  {left:122,heel:148,standingHeel:51},
-  {left:611,heel:152,standingHeel:44},
-  {left:1102,heel:155,standingHeel:52}
-];
+// Reserve distinct speakers, then spread each silhouette across the surrounding tiers.
+const castSize=12,wardrobe=new Int8Array(seats.length).fill(-1);
+const occupied=Array.from({length:castSize},()=>[]);
+function assign(i,look){wardrobe[i]=look;occupied[look].push(seats[i]);}
+chairs.forEach((i,n)=>assign(i,[0,7,2,9,4,11,6][n]));
+for(const i of depth){
+  if(wardrobe[i]>=0)continue;
+  const [x,y]=seats[i];let best=-1,bestDistance=-1;
+  for(let j=0;j<castSize;j++){
+    const look=(j+7*i)%castSize;
+    const distance=occupied[look].reduce((min,[xx,yy])=>Math.min(min,(x-xx)**2+2*(y-yy)**2),Infinity);
+    if(distance>bestDistance){best=look;bestDistance=distance;}
+  }
+  assign(i,best);
+}
 function student(i,rise,point,reaction){
   if(!audience.naturalWidth)return;
-  const [x,y,size]=seats[i];
-  const variant=(i+Math.floor(i/7)+Math.floor(i/17))%portraits.length;
-  const portrait=portraits[variant],standing=point>.08||rise>.94;
-  const upper=standing?450:0,baseline=standing?1008:437;
-  const ratio=size/555;
+  const [x,y,size]=seats[i],standing=point>.08||rise>.94;
+  const sw=audience.naturalWidth/castSize,sh=audience.naturalHeight/2;
   ctx.save();ctx.translate(x,y);
-  ctx.scale(x<W/2?ratio:-ratio,ratio);
+  ctx.scale(x<W/2?size/305:-size/305,size/305);
   ctx.rotate(reaction*.075-(standing?0:rise*.07));
-  // Anticipation lifts the seated cel, then the held point lands on the same heel.
-  if(!standing)ctx.translate(0,-30*rise-6*Math.abs(reaction));
-  ctx.drawImage(audience,portrait.left,upper,332,baseline-upper,
-    -(standing?portrait.standingHeel:portrait.heel),upper-baseline,332,baseline-upper);
+  if(!standing)ctx.translate(0,-23*rise-4*Math.abs(reaction));
+  ctx.drawImage(audience,wardrobe[i]*sw,standing?sh:0,sw,sh,-sw/2,-sh+6,sw,sh);
   ctx.restore();
 }
 function suit(id,x,y,size){
@@ -49,27 +53,27 @@ function suit(id,x,y,size){
   ctx.drawImage(cast,id%4*sw,sh,sw,sh,x-size/2,y-size,size,size);
 }
 function drawFloor(){
-  ctx.fillStyle="#f3e5c9";ctx.fillRect(-3500,-2000,8500,5400);
+  ctx.fillStyle="#e6e6e6";ctx.fillRect(-3500,-2000,8500,5400);
   for(let r=rows.length-1;r>=0;r--){
     ctx.beginPath();ctx.ellipse(640,356-r*.36,375+68*r,190+46*r,0,1.83,7.58);
-    ctx.lineWidth=22;ctx.strokeStyle="#726450";ctx.stroke();
-    ctx.lineWidth=14;ctx.strokeStyle=r%2?"#ac9675":"#b7a27f";ctx.stroke();
+    ctx.lineWidth=22;ctx.strokeStyle="#666666";ctx.stroke();
+    ctx.lineWidth=14;ctx.strokeStyle=r%2?"#989898":"#a4a4a4";ctx.stroke();
   }
-  ctx.lineWidth=1.5;ctx.strokeStyle="#b49d76";
+  ctx.lineWidth=1.5;ctx.strokeStyle="#9f9f9f";
   ctx.beginPath();ctx.ellipse(640,376,254,131,0,0,Math.PI*2);ctx.stroke();
 }
 function spotlight(x,y,size,strength){
   if(strength<=0)return;
   ctx.save();ctx.translate(x,y-size*.51);ctx.scale(1,1.25);
   const light=ctx.createRadialGradient(0,0,size*.34,0,0,size*1.18);
-  light.addColorStop(0,"rgba(255,218,126,.10)");
-  light.addColorStop(.54,"rgba(30,43,60,.17)");
-  light.addColorStop(1,"rgba(17,29,51,.81)");
+  light.addColorStop(0,"rgba(219,219,219,.10)");
+  light.addColorStop(.54,"rgba(41,41,41,.17)");
+  light.addColorStop(1,"rgba(28,28,28,.81)");
   ctx.globalAlpha=strength;ctx.fillStyle=light;ctx.fillRect(-4000,-3000,8000,6000);ctx.restore();
 }
 function draw(now){
   const w=innerWidth,h=innerHeight,dpr=canvas.width/w;
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#faf5ea";ctx.fillRect(0,0,w,h);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#f5f5f5";ctx.fillRect(0,0,w,h);
   const time=reduced.matches?Infinity:now-since;
   const reply=shot==="debater",hit=reply&&award>0;
   const rise=reply?1:ease((time-650)/820),point=reply?1:ease((time-1420)/450);
@@ -96,9 +100,12 @@ function draw(now){
     const reaction=playing&&hit&&t>0&&t<1?Math.sin(t*Math.PI*2)*Math.sin(t*Math.PI):0;
     const selected=playing&&i===seat;
     const standing=selected?(reply?1-ease((time-160)/800):rise):0;
+    if(selected&&!reply&&point>.08)continue;
     student(i,standing,selected&&!reply?point:0,reaction*2);
   }
   if(playing)spotlight(ax,ay,size,reply?cut:Math.max(rise*.77,cut));
+  // Keep the standing silhouette and pointing hand clear of nearer rows.
+  if(playing&&!reply&&point>.08)student(seat,rise,point,0);
   ctx.restore();
   if(playing){
     document.body.dataset.camera=cut===1?"close":reply&&hit?"reaction":point===1?"pointing":rise?"rising":"wide";
