@@ -1,4 +1,4 @@
-import { setHall, enterHall, skipEntry, shout, finishCamera } from "./world.js";
+import { setHall, finishCamera } from "./world.js";
 import { debates } from "./debates.js";
 import { catalog, entryFor, tierFor } from "./catalog.js";
 import { typoDistance } from "./match.js";
@@ -34,7 +34,7 @@ function load(){
   save();
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
-let playing=false,enterRequested=false;
+let playing=false;
 const menu=document.querySelector(".utilities");
 menu.addEventListener("click",event=>{if(event.target.closest("button"))menu.open=false;});
 document.addEventListener("pointerdown",event=>{if(!menu.contains(event.target))menu.open=false;});
@@ -53,7 +53,7 @@ function readLine(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){paintLetters(letters.length);return;}
   const start=performance.now();
   function next(now){
-    const count=Math.min(letters.length,Math.floor((now-start)/19)+1);
+    const count=Math.min(letters.length,Math.floor((now-start)/36)+1);
     if(count!==letterCount)paintLetters(count);
     if(count<letters.length)letterFrame=requestAnimationFrame(next);
   }
@@ -71,33 +71,21 @@ $("answer").addEventListener("focus",reveal);
 const seats=["Front row","Upper gallery","By the aisle","Back row","Left balcony","Right gallery","At the rail"];
 const settings=["A neighbourhood cinema","A crowded dance floor","A family pizzeria","The home supporters’ section","A late-night arcade","The box-office queue","A kitchen-table game night","A trailhead before dawn"];
 const briefs=["Make the case for trying a scheduled interval.","Defend letting partygoers request a track.","Argue for giving the new topping a trial.","Challenge the claim that a chair wins matches.","Defend a separate leaderboard for continues.","Challenge the pressure to buy immediately.","Defend a limited take-back for beginners.","Test the case for taking the ridge path."];
-function entryVisibility(active){
-  $("arrival").hidden=!active;$("run").hidden=active||!playing;
-  document.querySelector(".utilities").hidden=active;
-  document.body.dataset.phase=active?"entry":playing?"play":"title";
-}
-$("skip").onclick=skipEntry;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("arrival").hidden)skipEntry();});
 $("caseBtn").onclick=()=>{$("file").showModal();$("closeFile").focus();};
 $("closeFile").onclick=$("fileBack").onclick=()=>$("file").close();
 function switchMode(next){mode=next;day=localDay();load();render();}
 function showPhase(){
-  skipEntry();
   const hash=location.hash.slice(1);
   playing=hash==="daily" || hash==="endless";
   document.body.dataset.phase=playing?"play":"title";
   $("titleScreen").hidden=playing;$("run").hidden=!playing;$("home").hidden=!playing;
-  switchMode(playing?hash:mode);
-  if(playing && enterRequested){
-    enterRequested=false;entryVisibility(true);$("skip").focus();
-    tone([147,165,196]);
-    enterHall(()=>{entryVisibility(false);document.querySelector(".reading").focus({preventScroll:true});tone([196,294]);});
-  }else if(playing){document.querySelector(".reading").focus({preventScroll:true});tone([392,330,262]);}
+  switchMode(playing?hash:"daily");
+  if(playing){document.querySelector(".reading").focus({preventScroll:true});tone([392,330,262]);}
   else if(document.activeElement===$("home") || location.hash==="#menu")$("begin").focus({preventScroll:true});
   window.scrollTo(0,0);
 }
 addEventListener("hashchange",showPhase);
-$("begin").onclick=()=>{enterRequested=true;location.hash=mode;};
+$("begin").onclick=()=>{location.hash="daily";};
 $("home").onclick=()=>{location.hash="menu";};
 $("instructions").onclick=()=>$("help").showModal();
 $("closeHelp").onclick=()=>$("help").close();
@@ -167,7 +155,6 @@ function render(){
   const shot=state.pick?"debater":"heckler";
   document.body.dataset.shot=shot;
 
-  const cell=state.pick?5:(rival.portrait+state.turn)%5;
 
   const caseNo="DEBATE "+String(rival.portrait+1).padStart(3,"0");
   document.querySelector(".location").textContent=caseNo;
@@ -176,15 +163,15 @@ function render(){
   $("fileSetting").textContent=settings[rival.portrait];$("fileBrief").textContent=briefs[rival.portrait];
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
   $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
-  $("begin").textContent=done?"Review case":state.reviewed?"Return to the floor":"Take the stage";
-  $("mission").textContent=daily?rival.topic:"Eight debates · Seven exchanges each";
-  $("daily").setAttribute("aria-pressed",String(daily));$("endless").setAttribute("aria-pressed",String(!daily));
+  $("begin").textContent=done?"Review daily debate":state.reviewed?"Resume daily debate":"Daily debate";
+  $("mission").textContent=rival.topic;
+  document.querySelectorAll(".title-track i").forEach((mark,i)=>mark.className=i<state.history.length?(state.history[i]?"hit":"miss"):"");
   $("logTitle").textContent=daily?"Daily debate":"Endless debate";
   $("date").textContent=daily?new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"Independent study";
   $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
   $("scene").textContent=rival.topic;const key=[playing,mode,day,rival.name,state.reviewed,state.turn,shot].join("|");
   prepareLine(state.pick?record.reply:record.quote,key);
-  setHall(playing,seat,shot,cell,key,state.history,state.award);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  setHall(playing,seat,shot,key,state.award);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("points").textContent=state.points;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
@@ -193,7 +180,7 @@ function render(){
   const hit=state.history.at(-1);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
   const title=document.createElement("h2");title.textContent=(hit?"Counter landed":"Missed the fallacy")+" · "+(hit?state.pick:record.answers[0]);
   const exchange=document.createElement("details");
-  const summary=document.createElement("summary");summary.textContent="Review this exchange";
+  const summary=document.createElement("summary");summary.textContent="Review";
   const original=document.createElement("p");original.textContent=record.quote;
   exchange.append(summary,original);
   const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next debate":"Hear the crowd";
@@ -209,8 +196,8 @@ function render(){
   const award=document.createElement("strong");
   award.className="award";award.dataset.points=state.award;
   award.textContent=hit?tierFor(state.award)+" · +"+state.award+" pts":"+0 pts";
-  title.append(" ",award);
-  panel.append(title,exchange);
+
+  panel.append(award,exchange);exchange.append(title);
   const alternatives=record.answers.filter(name=>name!==state.pick).sort((a,b)=>entryFor(b).points-entryFor(a).points);
   if(alternatives.length){
     const other=document.createElement("small");
@@ -225,12 +212,12 @@ function render(){
   if(!hit || normalize(state.typed)!==normalize(state.pick)){
     const recorded=document.createElement("small");recorded.textContent="Your answer: "+state.pick;exchange.append(recorded);
   }
-  if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";panel.append(closing);}
-  if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";panel.append(badge);}
+  if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";exchange.append(closing);}
+  if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";exchange.append(badge);}
   if(done){const final=document.createElement("p");final.textContent="Debate complete · "+state.correct+" of 7 correct · "+state.points+" pts. Your next debate opens at local midnight.";panel.append(final);}
   panel.append(next);
 }
-$("daily").onclick=()=>switchMode("daily");$("endless").onclick=()=>switchMode("endless");
+$("endless").onclick=()=>{location.hash="endless";};
 function drawIndex(){
   const q=normalize($("search").value);$("defs").replaceChildren();
   for(const entry of catalog.filter(e=>[e.name,...e.aliases].some(v=>normalize(v).includes(q)))){
@@ -259,55 +246,12 @@ $("sound").onclick=async()=>{
   tone([440,660]);
 };
 function fileLeaf(hit){
-  shout();
   const sealed=mode==="daily" && state.reviewed===7;
-  const cutin=$("cutin");
-  cutin.textContent=sealed?"DEBATE CLOSED!":state.award===35?"PINPOINT!":hit?"COUNTER!":"MISSED!";
-  cutin.dataset.hit=String(hit);cutin.classList.remove("strike");void cutin.offsetWidth;cutin.classList.add("strike");
   const cadence=hit?[392,494,587,784]:[330,262];
   const lift=hit?2**(Math.min(5,Math.max(0,state.streak-1))/12):1;
   tone(sealed?[392,494,587,784,988]:cadence.map(note=>note*lift));
-  const result=$("result");
-  if(!reducedMotion.matches){
-    result.animate(hit?[{transform:"scale(.985)",filter:"brightness(1.35)"},{transform:"scale(1)",filter:"brightness(1)"}]:[{translate:"-3px"},{translate:"3px"},{translate:"0"}],{duration:260});
-    if(hit || sealed){
-      burst(sealed?28:state.award===35?22:state.award===20?16:10);
-      const curtain=document.querySelector(".shade");curtain.classList.remove("hit");void curtain.offsetWidth;curtain.classList.add("hit");
-    }
-    document.querySelector(".voice").animate(hit?[{translate:"0 0"},{translate:"0 -5px",offset:.4},{translate:"0 0"}]:[{rotate:"0deg"},{rotate:"-5deg"},{rotate:"0deg"}],{duration:320,easing:"steps(4,end)"});
-    if(hit)document.querySelector(".score").animate([{color:"#ffe096",transform:"scale(1.13)"},{transform:"scale(1)"}],{duration:320});
-  }
-  if(reducedMotion.matches)return;
-  const from=document.querySelector(".voice").getBoundingClientRect();
-  const slot=$("slots").children[Math.min(state.history.length-1,6)];
-  const to=slot.getBoundingClientRect();
-  const leaf=document.createElement("span");leaf.className="flying-leaf";leaf.setAttribute("aria-hidden","true");document.body.append(leaf);
-  const move=leaf.animate([{transform:"translate("+from.left+"px,"+from.top+"px) rotate(-16deg)"},{transform:"translate("+to.left+"px,"+to.top+"px) rotate(360deg) scale(.6)"}],{duration:650,easing:"cubic-bezier(.18,.75,.35,1)"});
-  move.onfinish=()=>{
-    leaf.remove();
-    if(slot.isConnected && !reducedMotion.matches)slot.animate(
-      [{transform:"scaleY(1.65)",filter:"brightness(1.8)"},{transform:"scaleY(1)",filter:"brightness(1)"}],
-      {duration:240,easing:"ease-out"}
-    );
-  };
 }
-function turnPage(){
-  $("cutin").classList.remove("strike");
-  shout();tone([392,330,262]);
-  if(reducedMotion.matches)return;
-  const sheet=document.querySelector(".passage");sheet.classList.remove("sheet-enter");void sheet.offsetWidth;sheet.classList.add("sheet-enter");
-}
-
-function burst(count){
-  const anchor=document.querySelector(".location").getBoundingClientRect();
-  for(let i=0;i<count;i++){
-    const star=document.createElement("i");star.className="spark";star.style.left=(anchor.left+anchor.width/2)+"px";star.style.top=anchor.top+"px";document.body.append(star);
-    const angle=Math.PI*(.08+.84*(i/(count-1))),distance=30+Math.random()*78;
-    const x=Math.cos(angle)*distance,y=-Math.sin(angle)*distance;
-    const animation=star.animate([{transform:"scale(1.3)",opacity:1},{transform:"translate("+x+"px,"+y+"px)",opacity:1,offset:.72},{transform:"translate("+x*1.1+"px,"+(y+8)+"px)",opacity:0}],{duration:460+Math.random()*220,easing:"ease-out"});
-    animation.onfinish=()=>star.remove();
-  }
-}
+function turnPage(){tone([294,330]);}
 showPhase();
 
 const icons={
