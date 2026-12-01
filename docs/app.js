@@ -1,5 +1,6 @@
 import { visit } from "./world.js";
-import { catalog, cases } from "./catalog.js";
+import { debates } from "./debates.js";
+import { catalog } from "./catalog.js";
 import { typoDistance } from "./match.js";
 
 const $ = id => document.getElementById(id);
@@ -7,25 +8,23 @@ const localDay = () => {
   const d = new Date();
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
 };
-function shuffled(random) {
-  const ids = cases.map((_,i)=>i);
-  for(let i=ids.length-1;i>0;i--) {
-    const j=Math.floor(random()*(i+1));
+function opponentOrder(previous){
+  const ids=debates.map((_,i)=>i);
+  for(let i=ids.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
     [ids[i],ids[j]]=[ids[j],ids[i]];
   }
+  if(ids[0]===previous)[ids[0],ids[1]]=[ids[1],ids[0]];
   return ids;
 }
-function dailyDeck(day) {
-  let seed = Number(day.replaceAll("-",""));
-  return shuffled(()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; }).slice(0,7);
-}
-let mode="daily", day=localDay(), state, choices=[], active=-1;
-const key=()=> "fallacy-folio.v1."+mode;
-function load() {
-  try { state=JSON.parse(localStorage.getItem(key())); } catch { state=null; }
-  if(!state || (mode==="daily" && state.day!==day)) {
-    state={day,deck:mode==="daily"?dailyDeck(day):shuffled(Math.random),pos:0,reviewed:0,correct:0,history:[],pick:null,typed:""};
-  }
+let mode="daily",day=localDay(),state,choices=[],active=-1;
+const key=()=> "slippery-slope.debate.v1."+mode;
+function load(){
+  try{state=JSON.parse(localStorage.getItem(key()));}catch{state=null;}
+  if(state && (mode==="endless" || state.day===day))return;
+  const dailyOpponent=Math.floor(Date.parse(day+"T00:00:00Z")/86400000)%debates.length;
+  state={day,deck:mode==="daily"?[dailyOpponent]:opponentOrder(),pos:0,turn:0,reviewed:0,correct:0,streak:0,history:[],pick:null,typed:""};
+  save();
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
 let playing=false;
@@ -84,7 +83,8 @@ $("answer").onkeydown=e=>{
     const option=$("opt"+active);$("answer").setAttribute("aria-activedescendant",option.id);option.scrollIntoView({block:"nearest"});
   }else if(e.key==="Enter" && active>=0){e.preventDefault();choose(active);}
 };
-const current=()=>cases[state.deck[state.pos]];
+const opponent=()=>debates[state.deck[state.pos]];
+const current=()=>opponent().rounds[state.turn];
 $("form").onsubmit=e=>{
   e.preventDefault();if(rollover()||state.pick)return;
   const raw=$("answer").value.trim(), ranked=rank(raw);
@@ -100,34 +100,45 @@ $("form").onsubmit=e=>{
 function render(){
   closeList();
   const daily=mode==="daily",done=daily && state.reviewed===7;
-  const record=current(),number=state.reviewed+(state.pick?0:1);
-  const depth=String(number).padStart(2,"0");
+  const rival=opponent(), record=current(),number=state.reviewed+(state.pick?0:1);
+  const depth=String(Math.floor((number-1)/7)+1).padStart(2,"0");
   visit(playing?number:0,playing);
   document.querySelector(".location").textContent="B"+depth+"  /  Boreal Stacks";
-  $("begin").innerHTML="<span aria-hidden='true'>▼</span> "+(done?"Review folio":state.reviewed?"Resume descent":"Begin descent")+" <span aria-hidden='true'>▼</span>";
-  $("mission").textContent=daily?"Seven statements · "+new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"Infinite floors · Shuffled statements";
+  document.body.style.setProperty("--rival",rival.accent);
+  $("portrait").style.backgroundPosition=((rival.portrait%4)*100/3)+"% "+(Math.floor(rival.portrait/4)*100)+"%";
+  $("rivalName").textContent=rival.name;
+  $("rivalRole").textContent=rival.role;
+  $("begin").innerHTML="<span aria-hidden='true'>▼</span> "+(done?"Review debate":state.reviewed?"Resume descent":"Begin descent")+" <span aria-hidden='true'>▼</span>";
+  $("mission").textContent=daily?rival.topic:"Eight opponents · Seven exchanges each";
   $("daily").setAttribute("aria-pressed",String(daily));$("endless").setAttribute("aria-pressed",String(!daily));
-  $("logTitle").textContent=daily?"Today’s folio":"Endless folio";
+  $("logTitle").textContent=daily?"Daily debate":"Endless debate";
   $("date").textContent=daily?new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"Independent study";
-  $("caseLabel").textContent="STATEMENT "+String(number).padStart(2,"0")+(daily?" / 07":"");
-  $("scene").textContent=record.scene;$("quote").textContent=record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
+  $("scene").textContent=rival.topic;$("quote").textContent=record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
   $("form").hidden=!!state.pick;$("answer").value="";$("hint").textContent="";
   const panel=$("result");panel.hidden=!state.pick;panel.replaceChildren();if(!state.pick)return;
   const hit=record.answers.includes(state.pick);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
-  const title=document.createElement("h2");title.textContent=(hit?"Correct":"Missed")+" · "+record.answers.join(" / ");
-  const p=document.createElement("p");p.textContent=(state.typed!==state.pick || !hit?"Answer recorded as "+state.pick+". ":"")+record.reason;
-  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":"Descend ▼";
+  const title=document.createElement("h2");title.textContent=(hit?"Objection sustained":"Missed objection")+" · "+record.answers.join(" / ");
+  const p=document.createElement("p");p.className="rebuttal";p.textContent=(hit?"You":"Quill, assisting")+" › “"+record.reply+"”";
+  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next opponent ▼":"Hear their reply";
   next.onclick=()=>{
     if(rollover())return;
     if(done){location.hash="endless";return;}
-    state.pos++;if(state.pos===state.deck.length){const last=state.deck.at(-1);state.deck=shuffled(Math.random);if(state.deck[0]===last)[state.deck[0],state.deck[1]]=[state.deck[1],state.deck[0]];state.pos=0;}
+    if(state.turn===6){
+      state.turn=0;state.history=[];state.pos++;
+      if(state.pos===state.deck.length){state.deck=opponentOrder(rival.portrait);state.pos=0;}
+    }else state.turn++;
     state.pick=null;state.typed="";save();render();turnPage();document.querySelector(".reading").focus({preventScroll:true});window.scrollTo(0,0);
   };
   panel.append(title,p);
+  if(!hit || normalize(state.typed)!==normalize(state.pick)){
+    const recorded=document.createElement("small");recorded.textContent="Your answer: "+state.pick;panel.append(recorded);
+  }
+  if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";panel.append(closing);}
   if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";panel.append(badge);}
-  if(done){const final=document.createElement("p");final.textContent="Folio complete · "+state.correct+" of 7 correct. Your next folio opens at local midnight.";panel.append(final);}
+  if(done){const final=document.createElement("p");final.textContent="Debate complete · "+state.correct+" of 7 correct. Your next debate opens at local midnight.";panel.append(final);}
   panel.append(next);
 }
 $("daily").onclick=()=>switchMode("daily");$("endless").onclick=()=>switchMode("endless");
@@ -166,12 +177,15 @@ function fileLeaf(hit){
   const result=$("result");
   if(!reducedMotion.matches){
     result.animate(hit?[{transform:"scale(.985)",filter:"brightness(1.35)"},{transform:"scale(1)",filter:"brightness(1)"}]:[{translate:"-3px"},{translate:"3px"},{translate:"0"}],{duration:260});
-    if(hit || sealed)burst(sealed?28:12);
-    document.querySelector(".reader img").animate(hit?[{translate:"0 0"},{translate:"0 -5px",offset:.4},{translate:"0 0"}]:[{rotate:"0deg"},{rotate:"-5deg"},{rotate:"0deg"}],{duration:320,easing:"steps(4,end)"});
+    if(hit || sealed){
+      burst(sealed?28:12);
+      const curtain=document.querySelector(".shade");curtain.classList.remove("hit");void curtain.offsetWidth;curtain.classList.add("hit");
+    }
+    $("portrait").animate(hit?[{translate:"0 0"},{translate:"0 -5px",offset:.4},{translate:"0 0"}]:[{rotate:"0deg"},{rotate:"-5deg"},{rotate:"0deg"}],{duration:320,easing:"steps(4,end)"});
     if(hit)document.querySelector(".score").animate([{color:"#ffe096",transform:"scale(1.13)"},{transform:"scale(1)"}],{duration:320});
   }
   if(reducedMotion.matches)return;
-  const from=document.querySelector(".reader img").getBoundingClientRect();
+  const from=$("portrait").getBoundingClientRect();
   const slot=$("slots").children[Math.min(state.history.length-1,6)];
   const to=slot.getBoundingClientRect();
   const leaf=document.createElement("span");leaf.className="flying-leaf";leaf.setAttribute("aria-hidden","true");document.body.append(leaf);
