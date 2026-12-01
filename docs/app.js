@@ -184,7 +184,7 @@ function render(){
   $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
   $("scene").textContent=rival.topic;const key=[playing,mode,day,rival.name,state.reviewed,state.turn,shot].join("|");
   prepareLine(state.pick?record.reply:record.quote,key);
-  setHall(playing,seat,shot,cell,key);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  setHall(playing,seat,shot,cell,key,state.history,state.award);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("points").textContent=state.points;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
@@ -261,6 +261,9 @@ $("sound").onclick=async()=>{
 function fileLeaf(hit){
   shout();
   const sealed=mode==="daily" && state.reviewed===7;
+  const cutin=$("cutin");
+  cutin.textContent=sealed?"DEBATE CLOSED!":state.award===35?"PINPOINT!":hit?"COUNTER!":"MISSED!";
+  cutin.dataset.hit=String(hit);cutin.classList.remove("strike");void cutin.offsetWidth;cutin.classList.add("strike");
   const cadence=hit?[392,494,587,784]:[330,262];
   const lift=hit?2**(Math.min(5,Math.max(0,state.streak-1))/12):1;
   tone(sealed?[392,494,587,784,988]:cadence.map(note=>note*lift));
@@ -289,6 +292,7 @@ function fileLeaf(hit){
   };
 }
 function turnPage(){
+  $("cutin").classList.remove("strike");
   shout();tone([392,330,262]);
   if(reducedMotion.matches)return;
   const sheet=document.querySelector(".passage");sheet.classList.remove("sheet-enter");void sheet.offsetWidth;sheet.classList.add("sheet-enter");

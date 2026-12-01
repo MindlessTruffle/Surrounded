@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#152b22"><title>The Slippery Slope</title><link rel="icon" href="tie.png"><link rel="preload" as="image" href="society.webp"><link rel="stylesheet" href="style.css"></head>
 <body data-phase="title"><canvas id="world" aria-hidden="true"></canvas><div class="shade" aria-hidden="true"></div>
-<main>
+<div id="cutin" aria-hidden="true"></div><main>
 <details class="utilities"><summary aria-label="Game menu"><span aria-hidden="true">☰</span> Menu</summary><div class="menu-items"><button id="home" hidden><canvas class="icon" data-icon="home" width="8" height="8" aria-hidden="true"></canvas> Title screen</button><button id="caseBtn">Debate brief</button><button id="index"><canvas class="icon" data-icon="index" width="8" height="8" aria-hidden="true"></canvas> Index</button><button id="sound" aria-label="Turn sound on" aria-pressed="false" title="Toggle sound"><canvas class="icon" data-icon="sound" width="8" height="8" aria-hidden="true"></canvas></button></div></details>
 <section class="title-screen" id="titleScreen" aria-label="Title screen">
-<div class="title-lockup"><span class="topline">THE</span><h1><span>SLIPPERY</span><span>SLOPE</span></h1><p>Hear the argument. Name the fallacy.</p></div>
-<div class="boarding"><div class="mode-select" aria-label="Game mode"><button id="daily" aria-pressed="true">Daily debate</button><button id="endless" aria-pressed="false">Endless</button></div>
+<div class="title-lockup"><span class="topline">THE</span><h1><span>SLIPPERY</span><span>SLOPE</span></h1><p>Face the crowd. Name the fallacy.</p></div>
+<div class="key-art" aria-hidden="true"></div><div class="boarding"><div class="mode-select" aria-label="Game mode"><button id="daily" aria-pressed="true">Daily debate</button><button id="endless" aria-pressed="false">Endless</button></div>
 <p id="mission"></p><button id="begin"><span aria-hidden="true">▼</span> Take the stage <span aria-hidden="true">▼</span></button><button id="instructions">How to play</button></div></section>
 <section id="arrival" hidden aria-label="Entering the debate hall"><p>Take the floor.</p><button id="skip">Skip entrance</button></section>
 <div class="game" id="run" hidden>

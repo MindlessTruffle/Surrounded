@@ -4,53 +4,48 @@ const room=new Image(), cast=new Image();
 room.src="chamber.webp";cast.src="society.webp";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const W=1280,H=720;
-const benches=[
-  {y:436,x:[24,74,125,1155,1206,1256],size:57},
-  {y:486,x:[22,90,168,1112,1190,1258],size:75},
-  {y:546,x:[35,128,222,1058,1152,1245],size:96}
+const places=[
+  {x:194,y:452,size:105},{x:964,y:127,size:76},{x:120,y:335,size:95},
+  {x:407,y:115,size:72},{x:177,y:234,size:87},{x:1125,y:334,size:99},{x:1044,y:479,size:106}
 ];
-const places=[[2,1],[0,4],[1,2],[0,1],[1,0],[1,5],[2,3]];
-const hero={x:640,y:492,size:80};
+const hero={x:645,y:361,size:116};
+let scoreMarks=[],pose=5;
 let playing=false,seat=0,cell=0,shot="heckler",phase="title",since=0,entryEnd=null,frame=0,last=0;
 let lineKey="",notifyFocus=false;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>x*x*(3-2*x);
 function sprite(id,x,y,size){
   if(!cast.naturalWidth)return;
-  const sw=cast.naturalWidth/3,sh=cast.naturalHeight/2;
-  ctx.drawImage(cast,id%3*sw,Math.floor(id/3)*sh,sw,sh,x-size/2,y-size,size,size);
+  const sw=cast.naturalWidth/4,sh=cast.naturalHeight/2;
+  ctx.drawImage(cast,id%4*sw,Math.floor(id/4)*sh,sw,sh,x-size/2,y-size,size,size);
 }
-function occupant(row,col,active,rise,now){
-  const b=benches[row],x=b.x[col],size=b.size;
-  const motion=reduced.matches?0:Math.sin(now/700+col+row)*.75;
-  // At rest only the head and shoulders clear the chair. Its rail masks the
-  // torso throughout the rise, before the lens starts moving.
-  const y=b.y+size*(active?.32-.34*rise:.23)+motion;
-  ctx.save();ctx.beginPath();ctx.rect(x-size*.55,b.y-size*1.3,size*1.1,size*1.3);ctx.clip();
-  if(active){sprite(cell,x,y,size);}
-  else{
-    ctx.fillStyle=row===2?"#182c23":"#243427";
-    ctx.beginPath();ctx.ellipse(x,y-size*.72,size*.145,size*.19,0,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.moveTo(x-size*.4,y);ctx.lineTo(x-size*.32,y-size*.48);
-    ctx.lineTo(x-size*.13,y-size*.57);ctx.lineTo(x+size*.10,y-size*.57);
-    ctx.lineTo(x+size*.31,y-size*.49);ctx.lineTo(x+size*.39,y);ctx.fill();
-  }
+function audienceSpeaker(position,rise){
+  const {x,y,size}=position;
+  ctx.save();ctx.beginPath();ctx.rect(x-size*.54,y-size*1.2,size*1.08,size*1.2);ctx.clip();
+  sprite(cell,x,y+size*.44*(1-rise),size);
   ctx.restore();
-  ctx.fillStyle=active && rise>0?"#b69a64":"#65462e";ctx.fillRect(x-size*.51,b.y,size*1.02,3);
+  
+}
+function floorProgress(){
+  for(let i=0;i<7;i++){
+    const x=560+i*28,y=392+Math.abs(3-i)*1.7;
+    ctx.fillStyle=scoreMarks[i]===true?"#d08923":scoreMarks[i]===false?"#97645c":"#bca77d";
+    ctx.save();ctx.translate(x,y);ctx.scale(1,.48);ctx.rotate(Math.PI/4);ctx.fillRect(-8,-8,16,16);ctx.restore();
+  }
 }
 function draw(now){
   const w=innerWidth,h=innerHeight,dpr=canvas.width/w;
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#172b23";ctx.fillRect(0,0,w,h);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#faf5ea";ctx.fillRect(0,0,w,h);
   const wide=Math.max(w/W,h/H);
   // Portrait devices need a view of BOTH seating wings for the establishing shot.
   const establishing=w<h?Math.min(w/W,h/H):wide;
-  const [row,col]=places[seat],b=benches[row];
+  const place=places[seat];
   const elapsed=now-since;
   const isPlay=phase==="play",isReply=shot==="debater";
   const rise=!isPlay?0:reduced.matches||isReply?1:ease(clamp((elapsed-210)/390));
   const cut=!isPlay?0:reduced.matches||isReply?1:ease(clamp((elapsed-570)/205));
   const cellBox=document.querySelector("#speakerArt").getBoundingClientRect();
-  const active=isReply?hero:{x:b.x[col],y:b.y-2,size:b.size};
+  const active=isReply?hero:place;
   const targetScale=cellBox.width>0?cellBox.width/active.size:establishing;
   const scale=establishing+(targetScale-establishing)*cut;
   const initialX=(w-W*establishing)/2,initialY=(h-H*establishing)/2;
@@ -61,18 +56,23 @@ function draw(now){
   ctx.translate(tx,ty);ctx.scale(phase==="title"?wide:scale,phase==="title"?wide:scale);
   if(room.naturalWidth){
     ctx.drawImage(room,0,0,W,H);
-    // Continue the timber at the outer seats so tight shots have no hard image edge.
+    // Mirror the outer crowd so tight shots retain a continuous backdrop.
     if(cut>0){
       ctx.save();ctx.scale(-1,1);ctx.drawImage(room,0,0,W,H);ctx.drawImage(room,-2*W,0,W,H);ctx.restore();
     }
   }
-  for(let r=0;r<benches.length;r++){
-    for(let c=0;c<benches[r].x.length;c++)occupant(r,c,isPlay&&!isReply&&r===row&&c===col,rise,now);
+  if(isPlay){
+    floorProgress();
+    if(cut>.8){
+      ctx.fillStyle="rgba(250,245,234,"+(.97*(cut-.8)/.2)+")";
+      ctx.fillRect(-W,-H*4,W*3,H*9);
+    }
+    if(isReply||cut<.8)sprite(isReply?pose:5,hero.x,hero.y,hero.size);
+    if(!isReply)audienceSpeaker(place,rise);
   }
-  if(isPlay && isReply)sprite(5,hero.x,hero.y,hero.size);
   if(phase==="entry"){
     const t=clamp(elapsed/1400),stride=Math.sin(t*32),p=ease(clamp((t-.14)/.7));
-    const x=365+275*p,y=735-246*p,size=240-160*p;
+    const x=640+5*p,y=735-374*p,size=240-124*p;
     ctx.fillStyle="#18251e";ctx.fillRect(x-size*.13,y-size*.10,size*.095,size*.2+stride*4);
     ctx.fillRect(x+size*.03,y-size*.1,size*.095,size*.2-stride*4);
     sprite(5,x,y-Math.abs(stride)*2,size);
@@ -97,9 +97,10 @@ function resize(){
   const dpr=Math.min(devicePixelRatio||1,2);
   canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);restart();
 }
-export function setHall(inPlay,chair,view,id,key){
+export function setHall(inPlay,chair,view,id,key,marks,award){
+  scoreMarks=marks;pose=award>=35?7:award>0?6:5;
   playing=inPlay;seat=chair;shot=view;cell=id;
-  const right=benches[places[seat][0]].x[places[seat][1]]>W/2;
+  const right=places[seat].x>W/2;
   document.body.dataset.actorSide=(shot==="debater"?!right:right)?"right":"left";
   if(phase!=="entry"){
     phase=playing?"play":"title";

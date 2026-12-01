@@ -17,3 +17,41 @@ dialog{width:min(480px,92vw);max-height:82dvh;padding:23px;overflow:auto;backgro
 @media(max-width:680px){main{padding:10px max(10px,env(safe-area-inset-right)) 14px max(10px,env(safe-area-inset-left))}.title-screen{padding-inline:4vw}.title-lockup h1{font-size:clamp(56px,14vw,90px)}.hud{font-size:12px;gap:4px;padding:4px 7px}.utilities summary{padding:8px 10px}.score{padding-left:5px}.faceoff{grid-template-columns:24% minmax(0,1fr);gap:10px}body[data-actor-side=right] .faceoff{grid-template-columns:minmax(0,1fr) 24%}#quote{font-size:clamp(22px,5.3vw,33px)}.voice{font-size:10px}.reading{padding-block:15px}#submit{padding:6px 9px}#submit span{display:none}}
 @media(max-height:520px){.title-screen{padding-block:8px;gap:10px}.title-lockup h1{font-size:45px}.reading{padding-block:7px}#speakerArt{max-width:22vh}#quote{font-size:23px}.statement-label{margin:2px 0}.passage h2{margin:3px 0 6px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* Ink and paper. The crowd supplies the frame around the title and the floor. */
+:root{--ink:#18271f;--paper:#faf5ea;--gold:#e7ba65}
+body{background:var(--paper)}
+.shade,body[data-phase] .shade,body[data-phase=play][data-camera=close] .shade,body[data-phase=play][data-camera=close][data-actor-side=right] .shade{background:none}
+.title-screen{align-items:center;justify-content:center;text-align:center;gap:clamp(4px,1vh,12px);padding:0 0 4vh}
+.title-lockup{color:var(--ink);text-shadow:none}
+.topline{justify-content:center;color:var(--ink);font:900 13px Arial,sans-serif}
+.topline:before,.topline:after{background:var(--ink);width:24px}
+.title-lockup h1{margin:5px 0 10px;font:italic 1000 clamp(47px,min(7vw,9vh),88px)/.82 "Arial Black",Arial,sans-serif;letter-spacing:-.085em;transform:rotate(-3deg)}
+.title-lockup h1 span+span{color:#285440}
+.title-lockup p{font:bold clamp(14px,1.35vw,19px) var(--display);color:var(--ink)}
+.key-art{width:clamp(64px,min(16vh,15vw),134px);aspect-ratio:1;background:url(society.webp) 33.333% 100% /400% 200% no-repeat}
+.boarding{width:min(310px,92%);padding:8px 12px 2px;background:var(--paper);border:0;box-shadow:none;color:var(--ink)}
+.mode-select button{font:700 15px var(--label);color:#566057;border-bottom:2px solid #c5c3b2}
+.mode-select button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+#mission,#instructions{color:var(--ink)}
+#mission{margin:7px 0;font-size:15px}
+#begin,#submit,#next,#fileBack{border:2px solid var(--ink);background:var(--gold);box-shadow:3px 3px var(--ink);color:var(--ink);font:900 italic 18px var(--label)}
+#begin span{font-size:10px;padding-inline:8px}
+.utilities summary,.hud{background:var(--ink);border:0;box-shadow:none}
+.reading,#arrival p{color:var(--ink);text-shadow:none}
+.testimony,.chapter,.statement-label,.passage h2,.reading label{color:var(--ink);text-shadow:none}
+.voice{color:var(--paper);background:var(--ink);padding:4px 9px;display:inline-flex;transform:skew(-4deg)}
+#rivalRole{color:#e7e2cd}
+#quote,#unspoken:empty:after{color:var(--ink)}
+#quote{font-weight:600}
+.field{background:var(--paper);border:2px solid var(--ink);color:var(--ink)}
+.field input,.field button,.field>span,#hint{color:var(--ink)}
+.field input::placeholder{color:#536055}
+#options,#result{color:var(--paper)}
+#slots span{width:8px;height:8px;transform:rotate(-10deg);border:1px solid #9aab98;background:transparent}
+#slots .now{background:var(--paper)}#slots .hit{background:var(--gold)}
+#cutin{opacity:0;position:fixed;left:50%;top:28%;z-index:9;pointer-events:none;background:var(--ink);color:var(--gold);font:italic 1000 clamp(32px,7vw,96px)/1 "Arial Black",Arial,sans-serif;white-space:nowrap;padding:.08em .25em;transform:translate(-50%,-50%) rotate(-6deg)}
+#cutin.strike{animation:strike .48s both}
+@keyframes strike{0%{opacity:0;transform:translate(-70%,-50%) rotate(-9deg) scale(1.25)}12%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg)}100%{opacity:0;transform:translate(-45%,-50%) rotate(-5deg)}}
+body[data-phase=entry][data-beat=tie] #arrival:before{background:var(--paper) url(society.webp) 33.333% 100% /auto 200% no-repeat}
+@media(max-width:680px){.title-screen{gap:9px}.title-lockup h1{font-size:clamp(50px,13vw,76px)}.key-art{width:88px}.boarding{max-width:275px}.title-lockup{background:var(--paper)}}
+@media(max-height:520px){.title-screen{gap:3px}.title-lockup h1 span{display:inline}.title-lockup h1 span+span{margin-left:.15em}.key-art{width:48px}.title-lockup h1{font-size:44px}.boarding{padding-top:0}}
