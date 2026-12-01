@@ -1,0 +1,10 @@
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+const port=8947;
+const assets=new Map(Object.entries({"index.html":"text/html","style.css":"text/css","catalog.js":"text/javascript","app.js":"text/javascript","match.js":"text/javascript","owl.png":"image/png","world.js":"text/javascript","assets/VT323-Regular.ttf":"font/ttf"}));
+createServer(async(req,res)=>{
+  const path=req.url.split("?")[0].slice(1)||"index.html";
+  if(!assets.has(path)){res.writeHead(404).end();return;}
+  try{const data=await readFile(new URL("./docs/"+path,import.meta.url));res.writeHead(200,{"Content-Type":assets.get(path)+"; charset=utf-8","Cache-Control":"no-cache"}).end(data);}
+  catch{res.writeHead(500).end("Could not read game file.");}
+}).on("error",error=>{console.error(error.message);process.exit(1);}).listen(port,"127.0.0.1",()=>console.log("The Slippery Slope: http://127.0.0.1:"+port+"/"));
