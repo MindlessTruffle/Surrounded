@@ -17,7 +17,7 @@ for(let row=0;row<5;row++){
 }
 const chairs=[rows[0][4],rows[1][25],rows[0][9],rows[1][15],rows[0][12],rows[0][26],rows[0][30]];
 const depth=seats.map((_,i)=>i).sort((a,b)=>seats[a][1]-seats[b][1]);
-const hero=[642,404,160];
+const hero=[642,392,134];
 let playing=false,seat=0,shot="",key="",since=0,award=0,pending=false,frame=0;
 const clamp=v=>Math.min(1,Math.max(0,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
@@ -153,10 +153,13 @@ function draw(now){
   const wide=playing?Math.min(w/(w<h?1020:W),h/H):Math.max(w/W,h/H);
   const [ax,ay,size]=reply?hero:seats[seat];
   const box=document.querySelector("#speakerArt").getBoundingClientRect();
-  const close=Math.max(wide,box.width/size*(reply?1.16:1));
+  const portraitScale=reply?.96:1.18;
+  const close=Math.max(wide,box.width/size*portraitScale);
   const scale=wide+(close-wide)*cut;
-  const tx=(w-W*wide)/2*(1-cut)+(box.left+box.width/2-ax*close)*cut;
-  const ty=(h-H*wide)/2*(1-cut)+(box.bottom+(reply?box.width*.08:0)-ay*close)*cut;
+  // Make room for the extended hand on the side facing the dialogue.
+  const aimX=reply?.5:ax<W/2?.36:.64;
+  const tx=(w-W*wide)/2*(1-cut)+(box.left+box.width*aimX-ax*close)*cut;
+  const ty=(h-H*wide)/2*(1-cut)+(box.bottom+(reply?-box.width*.02:0)-ay*close)*cut;
   ctx.save();ctx.translate(tx,ty);ctx.scale(scale,scale);
   drawFloor();
   if(useSvg){
