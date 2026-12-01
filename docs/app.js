@@ -1,4 +1,4 @@
-import { setHall, enterHall, skipEntry, shout } from "./world.js";
+import { setHall, enterHall, skipEntry, shout, finishCamera } from "./world.js";
 import { debates } from "./debates.js";
 import { catalog, entryFor, tierFor } from "./catalog.js";
 import { typoDistance } from "./match.js";
@@ -35,6 +35,39 @@ function load(){
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
 let playing=false,enterRequested=false;
+const menu=document.querySelector(".utilities");
+menu.addEventListener("click",event=>{if(event.target.closest("button"))menu.open=false;});
+document.addEventListener("pointerdown",event=>{if(!menu.contains(event.target))menu.open=false;});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&menu.open){menu.open=false;menu.querySelector("summary").focus();}});
+let letters=[],letterFrame=0,letterCount=0,lineVersion="";
+function paintLetters(count){
+  letterCount=count;
+  $("spoken").textContent=letters.slice(0,count).join("");
+  $("unspoken").textContent=letters.slice(count).join("");
+}
+function reveal(){
+  cancelAnimationFrame(letterFrame);finishCamera();cancelAnimationFrame(letterFrame);paintLetters(letters.length);
+}
+function readLine(){
+  cancelAnimationFrame(letterFrame);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){paintLetters(letters.length);return;}
+  const start=performance.now();
+  function next(now){
+    const count=Math.min(letters.length,Math.floor((now-start)/19)+1);
+    if(count!==letterCount)paintLetters(count);
+    if(count<letters.length)letterFrame=requestAnimationFrame(next);
+  }
+  letterFrame=requestAnimationFrame(next);
+}
+function prepareLine(line,key){
+  if(key===lineVersion)return;
+  lineVersion=key;cancelAnimationFrame(letterFrame);letters=Array.from(line);
+  $("accessibleLine").textContent=line;$("quote").setAttribute("aria-label",line);paintLetters(0);
+}
+document.addEventListener("speakerready",readLine);
+$("quote").onclick=reveal;
+$("quote").onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();reveal();}};
+$("answer").addEventListener("focus",reveal);
 const seats=["Front row","Upper gallery","By the aisle","Back row","Left balcony","Right gallery","At the rail"];
 const settings=["A neighbourhood cinema","A crowded dance floor","A family pizzeria","The home supporters’ section","A late-night arcade","The box-office queue","A kitchen-table game night","A trailhead before dawn"];
 const briefs=["Make the case for trying a scheduled interval.","Defend letting partygoers request a track.","Argue for giving the new topping a trial.","Challenge the claim that a chair wins matches.","Defend a separate leaderboard for continues.","Challenge the pressure to buy immediately.","Defend a limited take-back for beginners.","Test the case for taking the ridge path."];
@@ -133,9 +166,9 @@ function render(){
   const seat=(rival.portrait+state.turn)%seats.length;
   const shot=state.pick?"debater":"heckler";
   document.body.dataset.shot=shot;
-  setHall(playing,seat,shot);
+
   const cell=state.pick?5:(rival.portrait+state.turn)%5;
-  $("speakerArt").style.backgroundPosition=(cell%3*50)+"% "+(Math.floor(cell/3)*100)+"%";
+
   const caseNo="DEBATE "+String(rival.portrait+1).padStart(3,"0");
   document.querySelector(".location").textContent=caseNo;
   $("fileNo").textContent=caseNo+" / "+(daily?"DAILY":"ENDLESS");
@@ -149,7 +182,9 @@ function render(){
   $("logTitle").textContent=daily?"Daily debate":"Endless debate";
   $("date").textContent=daily?new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"Independent study";
   $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
-  $("scene").textContent=rival.topic;$("quote").textContent=state.pick?record.reply:record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  $("scene").textContent=rival.topic;const key=[playing,mode,day,rival.name,state.reviewed,state.turn,shot].join("|");
+  prepareLine(state.pick?record.reply:record.quote,key);
+  setHall(playing,seat,shot,cell,key);$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("points").textContent=state.points;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
@@ -158,7 +193,7 @@ function render(){
   const hit=state.history.at(-1);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
   const title=document.createElement("h2");title.textContent=(hit?"Counter landed":"Missed the fallacy")+" · "+(hit?state.pick:record.answers[0]);
   const exchange=document.createElement("details");
-  const summary=document.createElement("summary");summary.textContent="Review their argument";
+  const summary=document.createElement("summary");summary.textContent="Review this exchange";
   const original=document.createElement("p");original.textContent=record.quote;
   exchange.append(summary,original);
   const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next debate":"Hear the crowd";
@@ -180,15 +215,15 @@ function render(){
   if(alternatives.length){
     const other=document.createElement("small");
     other.textContent="Also accepted: "+alternatives.map(name=>name+" ("+entryFor(name).points+" pts)").join(" · ");
-    panel.append(other);
+    exchange.append(other);
   }
   const best=entryFor([...record.answers].sort((a,b)=>entryFor(b).points-entryFor(a).points)[0]);
   if(best.points>10){
     const clue=document.createElement("p");clue.className="precision-note";
-    clue.textContent=best.name+" — "+best.definition;panel.append(clue);
+    clue.textContent=best.name+" — "+best.definition;exchange.append(clue);
   }
   if(!hit || normalize(state.typed)!==normalize(state.pick)){
-    const recorded=document.createElement("small");recorded.textContent="Your answer: "+state.pick;panel.append(recorded);
+    const recorded=document.createElement("small");recorded.textContent="Your answer: "+state.pick;exchange.append(recorded);
   }
   if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";panel.append(closing);}
   if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";panel.append(badge);}
@@ -277,6 +312,6 @@ const icons={
   sound:["...#....","..##.#..",".###..#.","####.#.#","####.#.#",".###..#.","..##.#..","...#...."]
 };
 for(const icon of document.querySelectorAll("canvas.icon")){
-  const pen=icon.getContext("2d");pen.fillStyle="#ffa79b";
+  const pen=icon.getContext("2d");pen.fillStyle="#dfc498";
   icons[icon.dataset.icon].forEach((row,y)=>[...row].forEach((pixel,x)=>{if(pixel==="#")pen.fillRect(x,y,1,1);}));
 }

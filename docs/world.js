@@ -1,94 +1,127 @@
-const screen=document.querySelector("#world"), pen=screen.getContext("2d",{alpha:true});
-const motion=matchMedia("(prefers-reduced-motion: reduce)");
-const castArt=new Image();castArt.src="voices.svg";
-let sceneWidth=0,sceneHeight=0,unit=1;
-let phase="title",seat=0,impact=0,entranceStart=0,last=0,frame=0,finish;
-const duration=1550;
-function box(x,y,w,h,color){pen.fillStyle=color;pen.fillRect(Math.round(x),Math.round(y),w,h);}
-function polygon(points,color){
-  pen.fillStyle=color;pen.beginPath();
-  points.forEach(([x,y],i)=>i?pen.lineTo(Math.round(x),Math.round(y)):pen.moveTo(Math.round(x),Math.round(y)));
-  pen.closePath();pen.fill();
+// Seat coordinates are in the chamber illustration's 1280 × 720 space.
+const canvas=document.querySelector("#world"), ctx=canvas.getContext("2d");
+const room=new Image(), cast=new Image();
+room.src="chamber.webp";cast.src="society.webp";
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const W=1280,H=720;
+const benches=[
+  {y:436,x:[24,74,125,1155,1206,1256],size:57},
+  {y:486,x:[22,90,168,1112,1190,1258],size:75},
+  {y:546,x:[35,128,222,1058,1152,1245],size:96}
+];
+const places=[[2,1],[0,4],[1,2],[0,1],[1,0],[1,5],[2,3]];
+const hero={x:640,y:492,size:80};
+let playing=false,seat=0,cell=0,shot="heckler",phase="title",since=0,entryEnd=null,frame=0,last=0;
+let lineKey="",notifyFocus=false;
+const clamp=x=>Math.max(0,Math.min(1,x));
+const ease=x=>x*x*(3-2*x);
+function sprite(id,x,y,size){
+  if(!cast.naturalWidth)return;
+  const sw=cast.naturalWidth/3,sh=cast.naturalHeight/2;
+  ctx.drawImage(cast,id%3*sw,Math.floor(id/3)*sh,sw,sh,x-size/2,y-size,size,size);
 }
-function figure(x,y,scale,step,hero,raised,variant=0){
-  pen.save();pen.translate(Math.round(x),Math.round(y));pen.scale(scale,scale);
-  const edge=hero?"#eb4542":raised?"#c44841":"#663634";
-  const cloth=hero?"#34242a":raised?"#301e24":"#17161a";
-  const leg=Math.round(step*2);
-  box(-4,-8,3,8+leg,"#111017");box(1,-8,3,8-leg,"#17151a");
-  if(hero){box(-4,-7,1,6+leg,"#a53c40");box(3,-6,1,5-leg,"#542d33");}
-  box(-5,leg-1,4,2,"#0c0b10");box(1,-leg-1,5,2,"#0c0b10");
-  if(hero && castArt.naturalWidth){
-    const sw=castArt.naturalWidth/3,sh=castArt.naturalHeight/2;
-    pen.drawImage(castArt,2*sw,sh,sw,sh,-10,-26-Math.abs(step)*.6,20,20);
-    pen.restore();return;
+function occupant(row,col,active,rise,now){
+  const b=benches[row],x=b.x[col],size=b.size;
+  const motion=reduced.matches?0:Math.sin(now/700+col+row)*.75;
+  // At rest only the head and shoulders clear the chair. Its rail masks the
+  // torso throughout the rise, before the lens starts moving.
+  const y=b.y+size*(active?.32-.34*rise:.23)+motion;
+  ctx.save();ctx.beginPath();ctx.rect(x-size*.55,b.y-size*1.3,size*1.1,size*1.3);ctx.clip();
+  if(active){sprite(cell,x,y,size);}
+  else{
+    ctx.fillStyle=row===2?"#182c23":"#243427";
+    ctx.beginPath();ctx.ellipse(x,y-size*.72,size*.145,size*.19,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x-size*.4,y);ctx.lineTo(x-size*.32,y-size*.48);
+    ctx.lineTo(x-size*.13,y-size*.57);ctx.lineTo(x+size*.10,y-size*.57);
+    ctx.lineTo(x+size*.31,y-size*.49);ctx.lineTo(x+size*.39,y);ctx.fill();
   }
-  pen.translate(0,step?Math.round(-Math.abs(step)):0);
-  polygon([[-3,-17],[-7,-15],[-8,-9],[-5,-8],[-5,-6],[5,-6],[5,-10],[8,-9],[7,-15],[3,-17]],cloth);
-  polygon([[-7,-15],[-4,-17],[-2,-17],[-4,-15],[-6,-14],[-7,-11]],edge);
-  box(-3,-24,6,7,"#111016");box(-4,-23,1,4,edge);box(-3,-24,5,1,edge);
-  if(hero){
-    polygon([[-3,-17],[0,-16],[3,-17],[0,-10]],"#e7c8bd");
-    polygon([[-1,-16],[1,-16],[1,-12],[0,-10],[-1,-12]],"#fb393b");
-    polygon([[2,-17],[5,-16],[3,-14],[4,-13],[1,-9]],"#7e292e");box(3,-13,2,1,"#ef4e47");
-    if(step){box(-8,-11+Math.round(step*2),2,4,"#8c383c");box(6,-11-Math.round(step*2),2,4,"#482931");}
-  }else{
-    if(variant%3===0)box(-4,-24,8,2,cloth);
-    if(variant%3===1)box(-4,-20,2,5,cloth);
-    if(raised){polygon([[4,-15],[8,-17],[10,-21],[12,-20],[10,-15],[6,-11]],cloth);box(10,-22,2,3,edge);}
-  }
-  pen.restore();
+  ctx.restore();
+  ctx.fillStyle=active && rise>0?"#b69a64":"#65462e";ctx.fillRect(x-size*.51,b.y,size*1.02,3);
 }
 function draw(now){
-  const w=sceneWidth,h=sceneHeight;
-  pen.setTransform(unit,0,0,unit,0,0);pen.clearRect(0,0,w,h);
-  const t=motion.matches?0:now/1000;
-  const reaction=motion.matches?0:Math.max(0,1-(now-impact)/640);
-  for(let row=0;row<3;row++){
-    const n=5+row*2;
-    for(let side=0;side<2;side++)for(let k=0;k<n;k++){
-      const id=k+row*9+side*31,x=(side?1:-1)*((k+.5)/n)*w*.42;
-      const gesture=phase!=="play" && Math.sin(t*3+id*2.8)>.84;
-      const base=(side?.65:.35)*w+x;
-      const y=h*((phase==="play"?.86:.64)+row*(phase==="play"?.08:.14))+Math.round(Math.sin(t*(2+row)+id)*(gesture?1:0)+reaction*Math.sin(id)*2);
-      figure(base,y,.34+row*.18,0,false,gesture,id);
-
+  const w=innerWidth,h=innerHeight,dpr=canvas.width/w;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#172b23";ctx.fillRect(0,0,w,h);
+  const wide=Math.max(w/W,h/H);
+  // Portrait devices need a view of BOTH seating wings for the establishing shot.
+  const establishing=w<h?Math.min(w/W,h/H):wide;
+  const [row,col]=places[seat],b=benches[row];
+  const elapsed=now-since;
+  const isPlay=phase==="play",isReply=shot==="debater";
+  const rise=!isPlay?0:reduced.matches||isReply?1:ease(clamp((elapsed-210)/390));
+  const cut=!isPlay?0:reduced.matches||isReply?1:ease(clamp((elapsed-570)/205));
+  const cellBox=document.querySelector("#speakerArt").getBoundingClientRect();
+  const active=isReply?hero:{x:b.x[col],y:b.y-2,size:b.size};
+  const targetScale=cellBox.width>0?cellBox.width/active.size:establishing;
+  const scale=establishing+(targetScale-establishing)*cut;
+  const initialX=(w-W*establishing)/2,initialY=(h-H*establishing)/2;
+  let tx=initialX*(1-cut)+(cellBox.left+cellBox.width/2-active.x*targetScale)*cut;
+  let ty=initialY*(1-cut)+(cellBox.bottom-active.y*targetScale)*cut;
+  if(phase==="title"){tx=(w-W*wide)/2;ty=(h-H*wide)/2;}
+  ctx.save();
+  ctx.translate(tx,ty);ctx.scale(phase==="title"?wide:scale,phase==="title"?wide:scale);
+  if(room.naturalWidth){
+    ctx.drawImage(room,0,0,W,H);
+    // Continue the timber at the outer seats so tight shots have no hard image edge.
+    if(cut>0){
+      ctx.save();ctx.scale(-1,1);ctx.drawImage(room,0,0,W,H);ctx.drawImage(room,-2*W,0,W,H);ctx.restore();
     }
   }
-  if(phase==="play"||phase==="title")return;
-  let progress=phase==="entry"?Math.min(1,(now-entranceStart)/duration):1;
-  const walking=phase==="entry",stride=walking?Math.sin(progress*Math.PI*12):0;
-  const dash=Math.min(1,Math.max(0,(progress-.18)/.60));
-  if(walking)document.body.dataset.beat=progress<.20?"tie":progress<.78?"stride":"plant";
-  const scale=walking?2.4-0.9*dash:phase==="title"?1.55:1.48;
-  const x=w*(walking?-.08+.58*(1-(1-dash)**2):.5)+stride*.7;
-  const y=h*(walking?.94-.08*dash:phase==="title"?.98:.96);
-  polygon([[w*.49,0],[w*.50,0],[x+13*scale,y+2],[x-10*scale,y+2]],"rgba(248,144,126,0.065)");
-  box(x-8*scale,y,16*scale,2,"#0f0c10");figure(x,y,scale,stride,true,false);
-  if(walking && progress>=1)skipEntry();
+  for(let r=0;r<benches.length;r++){
+    for(let c=0;c<benches[r].x.length;c++)occupant(r,c,isPlay&&!isReply&&r===row&&c===col,rise,now);
+  }
+  if(isPlay && isReply)sprite(5,hero.x,hero.y,hero.size);
+  if(phase==="entry"){
+    const t=clamp(elapsed/1400),stride=Math.sin(t*32),p=ease(clamp((t-.14)/.7));
+    const x=365+275*p,y=735-246*p,size=240-160*p;
+    ctx.fillStyle="#18251e";ctx.fillRect(x-size*.13,y-size*.10,size*.095,size*.2+stride*4);
+    ctx.fillRect(x+size*.03,y-size*.1,size*.095,size*.2-stride*4);
+    sprite(5,x,y-Math.abs(stride)*2,size);
+    document.body.dataset.beat=t<.16?"tie":t<.8?"stride":"plant";
+  }
+  ctx.restore();
+  if(isPlay){
+    document.body.dataset.camera=cut===1?"close":rise===0?"wide":"rising";
+    if(cut===1 && notifyFocus){notifyFocus=false;document.dispatchEvent(new Event("speakerready"));}
+  }
+  if(phase==="entry"&&elapsed>=1400)skipEntry();
 }
 function loop(now){
-  if(now-last>=60){last=now;draw(now);}
+  if(now-last>=25){last=now;draw(now);}
   frame=requestAnimationFrame(loop);
 }
-function sync(){
+function restart(){
   cancelAnimationFrame(frame);draw(performance.now());
-  if(!motion.matches&&!document.hidden)frame=requestAnimationFrame(loop);
+  if(!reduced.matches&&!document.hidden)frame=requestAnimationFrame(loop);
 }
 function resize(){
   const dpr=Math.min(devicePixelRatio||1,2);
-  screen.width=Math.round(innerWidth*dpr);screen.height=Math.round(innerHeight*dpr);
-  const pitch=Math.max(2,Math.max(innerWidth/250,innerHeight/160));
-  unit=pitch*dpr;sceneWidth=screen.width/unit;sceneHeight=screen.height/unit;sync();
+  canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);restart();
 }
-export function setHall(playing,speaker,shot){seat=speaker;
-  screen.style.setProperty("--seat-pan",(35+(seat%4)*10)+"%");
-  screen.dataset.view=playing?shot:"wide";if(phase!=="entry")phase=playing?"play":"title";draw(performance.now());}
-export function shout(){impact=performance.now();draw(impact);}
+export function setHall(inPlay,chair,view,id,key){
+  playing=inPlay;seat=chair;shot=view;cell=id;
+  const right=benches[places[seat][0]].x[places[seat][1]]>W/2;
+  document.body.dataset.actorSide=(shot==="debater"?!right:right)?"right":"left";
+  if(phase!=="entry"){
+    phase=playing?"play":"title";
+    if(key!==lineKey){since=performance.now();notifyFocus=true;}
+    lineKey=key;
+  }
+  draw(performance.now());
+}
+export function finishCamera(){
+  if(phase==="play"){since=-Infinity;draw(performance.now());}
+}
+export function shout(){draw(performance.now());}
 export function enterHall(onFinish){
-  finish=onFinish;phase="entry";entranceStart=performance.now();
-  if(motion.matches)skipEntry();else sync();
+  entryEnd=onFinish;phase="entry";since=performance.now();
+  if(reduced.matches)skipEntry();else restart();
 }
-export function skipEntry(){if(!finish)return;const done=finish;finish=null;phase="play";done();}
-motion.addEventListener("change",()=>{if(motion.matches)skipEntry();sync();});
-document.addEventListener("visibilitychange",sync);addEventListener("resize",resize);resize();
+export function skipEntry(){
+  if(!entryEnd)return;
+  const done=entryEnd;entryEnd=null;phase="play";since=performance.now();notifyFocus=true;done();restart();
+}
+reduced.addEventListener("change",()=>{if(reduced.matches)skipEntry();restart();});
+document.addEventListener("visibilitychange",restart);addEventListener("resize",resize);
+addEventListener("scroll",()=>{if(reduced.matches)draw(performance.now());},{passive:true});
+new ResizeObserver(()=>{if(reduced.matches)draw(performance.now());}).observe(document.querySelector(".reading"));
+room.onload=cast.onload=restart;resize();
