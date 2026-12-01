@@ -133,3 +133,9 @@ body[data-phase=title]{background:#f2f2f2 url(chamber.webp) center/cover fixed n
 .title-meta .title-track{margin:0;gap:4px}.title-meta .title-track i{width:6px;height:6px}
 @media(max-width:600px){body[data-phase=title]{background-size:auto 100%,cover}.title-meta{gap:6px;padding-inline:7px}.title-meta #mission{font-size:16px}.title-actions #begin:before,.title-actions #begin:after{margin:0 .22em}}
 @media(max-height:460px){.key-art{width:64px}.title-actions #begin,.title-actions #endless{min-height:38px}.title-lockup{margin-bottom:2px}}
+#ink-world{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+body[data-phase=title][data-art=svg] #world{visibility:visible}
+#art-mode{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:5;font:19px/1 Arcade,monospace;min-height:40px;padding:6px 10px;background:#242424;color:#fafafa;border:2px solid #ececec;box-shadow:2px 2px #151515}
+#art-mode strong{font-weight:normal;text-decoration:underline;text-underline-offset:3px}
+#art-mode[aria-pressed=true]{background:#eee;color:#171717;border-color:#222}
+@media(max-width:950px),(max-height:500px){main{padding-bottom:max(60px,calc(env(safe-area-inset-bottom) + 54px))}}
