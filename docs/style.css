@@ -94,3 +94,4 @@ dialog{width:min(490px,90vw);max-height:80dvh;background:#eddbb4;color:#31252a;p
   .statement-label {margin:6px 0}
   .reader {margin-top:8px}
 }
+#scene{margin:0 auto 12px;color:#e0d2b7;font:italic clamp(16px,1.4vw,21px)/1.3 Georgia,serif;text-wrap:balance}

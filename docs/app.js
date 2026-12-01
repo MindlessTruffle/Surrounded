@@ -110,7 +110,7 @@ function render(){
   $("logTitle").textContent=daily?"Today’s folio":"Endless folio";
   $("date").textContent=daily?new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"Independent study";
   $("caseLabel").textContent="STATEMENT "+String(number).padStart(2,"0")+(daily?" / 07":"");
-  $("quote").textContent=record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  $("scene").textContent=record.scene;$("quote").textContent=record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
   $("form").hidden=!!state.pick;$("answer").value="";$("hint").textContent="";
