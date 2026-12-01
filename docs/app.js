@@ -1,6 +1,6 @@
-import { visit } from "./world.js";
+import { setHall, enterHall, skipEntry, shout } from "./world.js";
 import { debates } from "./debates.js";
-import { catalog } from "./catalog.js";
+import { catalog, entryFor, tierFor } from "./catalog.js";
 import { typoDistance } from "./match.js";
 
 const $ = id => document.getElementById(id);
@@ -21,26 +21,50 @@ let mode="daily",day=localDay(),state,choices=[],active=-1;
 const key=()=> "slippery-slope.debate.v1."+mode;
 function load(){
   try{state=JSON.parse(localStorage.getItem(key()));}catch{state=null;}
-  if(state && (mode==="endless" || state.day===day))return;
+  if(state && (mode==="endless" || state.day===day)){
+    if(state.points===undefined){
+      state.points=state.correct*10;
+      state.award=state.pick && state.history.at(-1) ? 10 : 0;
+      save();
+    }
+    return;
+  }
   const dailyOpponent=Math.floor(Date.parse(day+"T00:00:00Z")/86400000)%debates.length;
-  state={day,deck:mode==="daily"?[dailyOpponent]:opponentOrder(),pos:0,turn:0,reviewed:0,correct:0,streak:0,history:[],pick:null,typed:""};
+  state={day,deck:mode==="daily"?[dailyOpponent]:opponentOrder(),pos:0,turn:0,reviewed:0,correct:0,points:0,award:0,streak:0,history:[],pick:null,typed:""};
   save();
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
-let playing=false;
+let playing=false,enterRequested=false;
+const seats=["Front row","Upper gallery","By the aisle","Back row","Left balcony","Right gallery","At the rail"];
+const settings=["A neighbourhood cinema","A crowded dance floor","A family pizzeria","The home supporters’ section","A late-night arcade","The box-office queue","A kitchen-table game night","A trailhead before dawn"];
+const briefs=["Make the case for trying a scheduled interval.","Defend letting partygoers request a track.","Argue for giving the new topping a trial.","Challenge the claim that a chair wins matches.","Defend a separate leaderboard for continues.","Challenge the pressure to buy immediately.","Defend a limited take-back for beginners.","Test the case for taking the ridge path."];
+function entryVisibility(active){
+  $("arrival").hidden=!active;$("run").hidden=active||!playing;
+  document.querySelector(".utilities").hidden=active;
+  document.body.dataset.phase=active?"entry":playing?"play":"title";
+}
+$("skip").onclick=skipEntry;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("arrival").hidden)skipEntry();});
+$("caseBtn").onclick=()=>{$("file").showModal();$("closeFile").focus();};
+$("closeFile").onclick=$("fileBack").onclick=()=>$("file").close();
 function switchMode(next){mode=next;day=localDay();load();render();}
 function showPhase(){
+  skipEntry();
   const hash=location.hash.slice(1);
   playing=hash==="daily" || hash==="endless";
   document.body.dataset.phase=playing?"play":"title";
   $("titleScreen").hidden=playing;$("run").hidden=!playing;$("home").hidden=!playing;
   switchMode(playing?hash:mode);
-  if(playing){document.querySelector(".reading").focus({preventScroll:true});tone([392,330,262]);}
+  if(playing && enterRequested){
+    enterRequested=false;entryVisibility(true);$("skip").focus();
+    tone([147,165,196]);
+    enterHall(()=>{entryVisibility(false);document.querySelector(".reading").focus({preventScroll:true});tone([196,294]);});
+  }else if(playing){document.querySelector(".reading").focus({preventScroll:true});tone([392,330,262]);}
   else if(document.activeElement===$("home") || location.hash==="#menu")$("begin").focus({preventScroll:true});
   window.scrollTo(0,0);
 }
 addEventListener("hashchange",showPhase);
-$("begin").onclick=()=>{location.hash=mode;};
+$("begin").onclick=()=>{enterRequested=true;location.hash=mode;};
 $("home").onclick=()=>{location.hash="menu";};
 $("instructions").onclick=()=>$("help").showModal();
 $("closeHelp").onclick=()=>$("help").close();
@@ -64,7 +88,9 @@ function showList(){
   choices=rank($("answer").value);active=-1;
   $("answer").removeAttribute("aria-activedescendant");
   $("options").replaceChildren(...choices.map(({item},i)=>{
-    const div=document.createElement("div");div.textContent=item.name;div.id="opt"+i;div.role="option";div.setAttribute("aria-selected","false");
+    const div=document.createElement("div");div.textContent=item.name;
+    const value=document.createElement("span");value.className="option-value";value.textContent=tierFor(item.points)+" · "+item.points;div.append(value);
+    div.id="opt"+i;div.role="option";div.setAttribute("aria-selected","false");
     div.onmousedown=e=>e.preventDefault();div.onclick=()=>choose(i);return div;
   }));
   $("options").hidden=!choices.length;$("answer").setAttribute("aria-expanded",String(!!choices.length));
@@ -94,35 +120,40 @@ $("form").onsubmit=e=>{
   state.pick=options[0].item.name;state.typed=raw;
   const hit=current().answers.includes(state.pick);
   state.streak=hit?(state.streak??(state.history.length-1-state.history.lastIndexOf(false)))+1:0;
+  state.award=hit?entryFor(state.pick).points:0;
+  state.points+=state.award;
   state.correct+=Number(hit);state.reviewed++;state.history.push(hit);state.history=state.history.slice(-7);
   save();render();fileLeaf(hit);$("next")?.focus();
 };
 function render(){
   closeList();
   const daily=mode==="daily",done=daily && state.reviewed===7;
-  const rival=opponent(), record=current(),number=state.reviewed+(state.pick?0:1);
-  const depth=String(Math.floor((number-1)/7)+1).padStart(2,"0");
-  visit(playing?number:0,playing);
-  document.querySelector(".location").textContent="B"+depth+"  /  Boreal Stacks";
-  document.body.style.setProperty("--rival",rival.accent);
-  $("portrait").style.backgroundPosition=((rival.portrait%4)*100/3)+"% "+(Math.floor(rival.portrait/4)*100)+"%";
-  $("rivalName").textContent=rival.name;
-  $("rivalRole").textContent=rival.role;
-  $("begin").innerHTML="<span aria-hidden='true'>▼</span> "+(done?"Review debate":state.reviewed?"Resume descent":"Begin descent")+" <span aria-hidden='true'>▼</span>";
-  $("mission").textContent=daily?rival.topic:"Eight opponents · Seven exchanges each";
+  const rival=opponent(), record=current();
+
+  setHall(playing,rival.portrait*7+state.turn);
+  const caseNo="CASE "+String(rival.portrait+1).padStart(3,"0");
+  document.querySelector(".location").textContent=caseNo;
+  $("fileNo").textContent=caseNo+" / "+(daily?"DAILY":"ENDLESS");
+  $("fileTitle").textContent=rival.topic;$("fileVoice").textContent=rival.name+" · "+rival.role;
+  $("fileSetting").textContent=settings[rival.portrait];$("fileBrief").textContent=briefs[rival.portrait];
+  $("rivalName").textContent=state.turn===0?rival.name:seats[(rival.portrait+state.turn)%seats.length];
+  $("rivalRole").textContent=state.turn===0?rival.role:"From the crowd";
+  $("begin").textContent=done?"Review case":state.reviewed?"Return to the floor":"Enter the hall";
+  $("mission").textContent=daily?rival.topic:"Eight cases · Seven exchanges each";
   $("daily").setAttribute("aria-pressed",String(daily));$("endless").setAttribute("aria-pressed",String(!daily));
   $("logTitle").textContent=daily?"Daily debate":"Endless debate";
   $("date").textContent=daily?new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"Independent study";
   $("caseLabel").textContent="EXCHANGE "+(state.turn+1)+" / 7";
   $("scene").textContent=rival.topic;$("quote").textContent=record.quote;$("reviewed").textContent=state.reviewed+(daily?" / 7":"");$("correct").textContent=state.correct;
+  $("points").textContent=state.points;
   $("slots").replaceChildren(...Array.from({length:7},(_,i)=>{const bar=document.createElement("span");
     bar.className=i<state.history.length?(state.history[i]?"hit":"miss"):i===state.history.length?"now":"";return bar;}));
   $("form").hidden=!!state.pick;$("answer").value="";$("hint").textContent="";
   const panel=$("result");panel.hidden=!state.pick;panel.replaceChildren();if(!state.pick)return;
-  const hit=record.answers.includes(state.pick);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
-  const title=document.createElement("h2");title.textContent=(hit?"Objection sustained":"Missed objection")+" · "+record.answers.join(" / ");
-  const p=document.createElement("p");p.className="rebuttal";p.textContent=(hit?"You":"Quill, assisting")+" › “"+record.reply+"”";
-  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next opponent ▼":"Hear their reply";
+  const hit=state.history.at(-1);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
+  const title=document.createElement("h2");title.textContent=(hit?"Objection sustained":"Missed objection")+" · "+(hit?state.pick:record.answers[0]);
+  const p=document.createElement("p");p.className="rebuttal";p.textContent=(hit?"You":"Case notes")+" › “"+record.reply+"”";
+  const next=document.createElement("button");next.id="next";next.textContent=done?"Play endless":state.turn===6?"Next case":"Hear the crowd";
   next.onclick=()=>{
     if(rollover())return;
     if(done){location.hash="endless";return;}
@@ -132,20 +163,35 @@ function render(){
     }else state.turn++;
     state.pick=null;state.typed="";save();render();turnPage();document.querySelector(".reading").focus({preventScroll:true});window.scrollTo(0,0);
   };
+  const award=document.createElement("strong");
+  award.className="award";award.dataset.points=state.award;
+  award.textContent=hit?tierFor(state.award)+" · +"+state.award+" pts":"+0 pts";
+  title.append(" ",award);
   panel.append(title,p);
+  const alternatives=record.answers.filter(name=>name!==state.pick).sort((a,b)=>entryFor(b).points-entryFor(a).points);
+  if(alternatives.length){
+    const other=document.createElement("small");
+    other.textContent="Also accepted: "+alternatives.map(name=>name+" ("+entryFor(name).points+" pts)").join(" · ");
+    panel.append(other);
+  }
+  const best=entryFor([...record.answers].sort((a,b)=>entryFor(b).points-entryFor(a).points)[0]);
+  if(best.points>10){
+    const clue=document.createElement("p");clue.className="precision-note";
+    clue.textContent=best.name+" — "+best.definition;panel.append(clue);
+  }
   if(!hit || normalize(state.typed)!==normalize(state.pick)){
     const recorded=document.createElement("small");recorded.textContent="Your answer: "+state.pick;panel.append(recorded);
   }
   if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";panel.append(closing);}
   if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";panel.append(badge);}
-  if(done){const final=document.createElement("p");final.textContent="Debate complete · "+state.correct+" of 7 correct. Your next debate opens at local midnight.";panel.append(final);}
+  if(done){const final=document.createElement("p");final.textContent="Debate complete · "+state.correct+" of 7 correct · "+state.points+" pts. Your next debate opens at local midnight.";panel.append(final);}
   panel.append(next);
 }
 $("daily").onclick=()=>switchMode("daily");$("endless").onclick=()=>switchMode("endless");
 function drawIndex(){
   const q=normalize($("search").value);$("defs").replaceChildren();
   for(const entry of catalog.filter(e=>[e.name,...e.aliases].some(v=>normalize(v).includes(q)))){
-    const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=entry.name;dd.textContent=entry.definition;$("defs").append(dt,dd);
+    const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=entry.name+" · "+tierFor(entry.points)+" · "+entry.points+" pts";dd.textContent=entry.definition;$("defs").append(dt,dd);
   }
   if(!$("defs").children.length)$("defs").textContent="No matching entries.";
 }
@@ -170,6 +216,7 @@ $("sound").onclick=async()=>{
   tone([440,660]);
 };
 function fileLeaf(hit){
+  shout();
   const sealed=mode==="daily" && state.reviewed===7;
   const cadence=hit?[392,494,587,784]:[330,262];
   const lift=hit?2**(Math.min(5,Math.max(0,state.streak-1))/12):1;
@@ -178,14 +225,14 @@ function fileLeaf(hit){
   if(!reducedMotion.matches){
     result.animate(hit?[{transform:"scale(.985)",filter:"brightness(1.35)"},{transform:"scale(1)",filter:"brightness(1)"}]:[{translate:"-3px"},{translate:"3px"},{translate:"0"}],{duration:260});
     if(hit || sealed){
-      burst(sealed?28:12);
+      burst(sealed?28:state.award===35?22:state.award===20?16:10);
       const curtain=document.querySelector(".shade");curtain.classList.remove("hit");void curtain.offsetWidth;curtain.classList.add("hit");
     }
-    $("portrait").animate(hit?[{translate:"0 0"},{translate:"0 -5px",offset:.4},{translate:"0 0"}]:[{rotate:"0deg"},{rotate:"-5deg"},{rotate:"0deg"}],{duration:320,easing:"steps(4,end)"});
+    document.querySelector(".voice").animate(hit?[{translate:"0 0"},{translate:"0 -5px",offset:.4},{translate:"0 0"}]:[{rotate:"0deg"},{rotate:"-5deg"},{rotate:"0deg"}],{duration:320,easing:"steps(4,end)"});
     if(hit)document.querySelector(".score").animate([{color:"#ffe096",transform:"scale(1.13)"},{transform:"scale(1)"}],{duration:320});
   }
   if(reducedMotion.matches)return;
-  const from=$("portrait").getBoundingClientRect();
+  const from=document.querySelector(".voice").getBoundingClientRect();
   const slot=$("slots").children[Math.min(state.history.length-1,6)];
   const to=slot.getBoundingClientRect();
   const leaf=document.createElement("span");leaf.className="flying-leaf";leaf.setAttribute("aria-hidden","true");document.body.append(leaf);
@@ -199,13 +246,9 @@ function fileLeaf(hit){
   };
 }
 function turnPage(){
-  tone([392,330,262]);
+  shout();tone([392,330,262]);
   if(reducedMotion.matches)return;
   const sheet=document.querySelector(".passage");sheet.classList.remove("sheet-enter");void sheet.offsetWidth;sheet.classList.add("sheet-enter");
-}
-const dust=document.querySelector(".dust");
-for(let i=0;i<8;i++){
-  const mote=document.createElement("i");mote.style.left=(10+(i*31)%80)+"%";mote.style.top=(12+(i*13)%63)+"%";mote.style.animationDelay=(-(i*1.29))+"s";mote.style.animationDuration=(4+i%5)+"s";dust.append(mote);
 }
 
 function burst(count){
@@ -226,11 +269,6 @@ const icons={
   sound:["...#....","..##.#..",".###..#.","####.#.#","####.#.#",".###..#.","..##.#..","...#...."]
 };
 for(const icon of document.querySelectorAll("canvas.icon")){
-  const pen=icon.getContext("2d");pen.fillStyle="#efc883";
+  const pen=icon.getContext("2d");pen.fillStyle="#ffa79b";
   icons[icon.dataset.icon].forEach((row,y)=>[...row].forEach((pixel,x)=>{if(pixel==="#")pen.fillRect(x,y,1,1);}));
-}
-const pine = $("pine").getContext("2d");
-pine.fillStyle = "#acc397";
-for (const [x,y,width] of [[6,0,1],[5,1,3],[4,2,5],[5,3,3],[3,4,7],[2,5,9],[4,6,5],[2,7,9],[1,8,11],[0,9,13],[5,10,3],[5,11,3]]) {
-  pine.fillRect(x,y,width,1);
 }

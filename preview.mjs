@@ -1,7 +1,7 @@
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
-const port=8947;
-const assets=new Map(Object.entries({"index.html":"text/html","style.css":"text/css","catalog.js":"text/javascript","app.js":"text/javascript","match.js":"text/javascript","owl.png":"image/png","world.js":"text/javascript","debates.js":"text/javascript","opponents.png":"image/png","assets/VT323-Regular.ttf":"font/ttf"}));
+const port=Number(process.argv[2] || 8948);
+const assets=new Map(Object.entries({"index.html":"text/html","style.css":"text/css","catalog.js":"text/javascript","app.js":"text/javascript","match.js":"text/javascript","tie.png":"image/png","hall.png":"image/png","world.js":"text/javascript","debates.js":"text/javascript","assets/VT323-Regular.ttf":"font/ttf"}));
 createServer(async(req,res)=>{
   const path=req.url.split("?")[0].slice(1)||"index.html";
   if(!assets.has(path)){res.writeHead(404).end();return;}
