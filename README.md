@@ -17,9 +17,9 @@ The game streams a recorded Kokoro voice line when its speaker takes the floor. 
 
 ## Open mic (experimental Endless)
 
-Write a counter in ordinary language. OpenRouter grades the explanation against the current argument and writes the crowd's next line using the conversation so far. The game awards the highest accepted rarity once per turn and lists the other flaws you identified. An interrupted request leaves the answer available to retry.
+Write a counter in ordinary language. OpenRouter grades the explanation against the current argument and writes the crowd's next line using the conversation so far. Each counter earns up to 20 points across four model-selected criteria, plus the highest accepted fallacy rarity. The review shows the four scores, one strength, one improvement, and chips for each identified flaw. An interrupted request leaves the answer available to retry.
 
-Open mic sends the counter and recent debate turns to the proxy. The server constructs the grading prompt from the case and uses the fixed `openrouter/free` model. Only the verdict, coaching, and next line return to the game.
+Open mic sends the counter and recent debate turns to the proxy. The server constructs the grading prompt from the case and uses a server-selected list of free OpenRouter models. Only the verdict, coaching, and next line return to the game.
 
 For localhost, set `OPENROUTER_API_KEY` in the environment or in the ignored `.dev.vars` file alongside `preview.mjs`, then run `node preview.mjs` using Node 22 or later. GitHub Pages serves only `docs/`.
 

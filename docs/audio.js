@@ -27,9 +27,15 @@ function unlock() {
     ctx ??= new AudioContext();
     if (!master) {
       master = ctx.createGain();
-      master.connect(ctx.destination);
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 5;
+      master.connect(limiter).connect(ctx.destination);
+      preloadCrowd();
+
     }
-    master.gain.value = 0.52;
+    master.gain.value = 0.88;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     syncAtmosphere();
   }
@@ -42,6 +48,13 @@ const speechButton = $("briefVoice");
 const crowdVoices = ["bf_emma", "bm_fable", "bm_george", "af_sarah", "bm_fable", "bf_emma", "bm_fable", "af_sarah"];
 let synthesizer, objectURL;
 
+function voiceWorker() {
+  return synthesizer ??= new Worker(new URL("./voice-worker.js", import.meta.url), {type:"module"});
+}
+export function warmPlayerVoice() {
+  if (!voice || document.hidden) return;
+  try { voiceWorker().postMessage({warmup:true}); } catch {}
+}
 function speechControl(visible) {
   if (visible) {
     const host = document.querySelector("dialog[open]#whisper, dialog[open]#recap") || document.body;
@@ -74,7 +87,7 @@ export function speak(text, clip, role = "crowd0") {
     const preset = role === "brief" ? "bm_george" : role === "debater" ? "am_adam" : crowdVoices[Number(role.slice(5))];
     if (!preset) { stopVoice(); return; }
     try {
-      synthesizer ??= new Worker(new URL("./voice-worker.js", import.meta.url), {type:"module"});
+      voiceWorker();
       synthesizer.onmessage = ({data}) => {
         if (data.token !== version) return;
         if (!data.blob) { stopVoice(); return; }
@@ -215,9 +228,71 @@ function murmur() {
     osc.stop(at + 0.43);
   }
 }
+// Stereo walla is mixed from fragments of the game's own cast recordings.
+const samples = new Map();
+let gallery, galleryGain, pulseTimer;
+function preloadCrowd() {
+  for (const name of ["gallery", "intake", "counter", "double", "jackpot"]) {
+    fetch(new URL("./assets/sfx-" + name + ".mp3", import.meta.url))
+      .then(response => {
+        if (!response.ok) throw Error("Sample unavailable");
+        return response.arrayBuffer();
+      })
+      .then(bytes => ctx.decodeAudioData(bytes))
+      .then(buffer => {
+        samples.set(name, buffer);
+        if (name === "gallery") syncGallery();
+      })
+      .catch(() => {}); // Procedural cues also work while samples load.
+  }
+}
+function playSample(name, volume, rate = 1) {
+  const buffer = samples.get(name);
+  if (!buffer || !ctx || !sound || document.hidden) return false;
+  const source = ctx.createBufferSource(), gain = ctx.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  gain.gain.value = volume;
+  source.connect(gain).connect(master);
+  source.start();
+  return true;
+}
+function syncGallery() {
+  const audible = sound && !document.hidden && (space === "hall" || space === "lobby");
+  if (!audible) {
+    if (gallery) { gallery.stop(); gallery = null; }
+    clearTimeout(pulseTimer); pulseTimer = null;
+    return;
+  }
+  if (!gallery && samples.has("gallery")) {
+    gallery = ctx.createBufferSource(); gallery.buffer = samples.get("gallery");
+    gallery.loop = true;
+    galleryGain = ctx.createGain(); galleryGain.gain.value = 0;
+    gallery.connect(galleryGain).connect(master);
+    gallery.start(0, Math.random() * gallery.buffer.duration);
+  }
+  if (gallery) {
+    const speaking = !player.paused;
+    const level = speaking ? 0.075 : space === "lobby" ? 0.32 : 0.42;
+    galleryGain.gain.setTargetAtTime(level, ctx.currentTime, speaking ? 0.10 : 0.40);
+  }
+  if (!pulseTimer && ctx && space === "hall") pulseTimer = setTimeout(tensionBeat, 1700);
+}
+function tensionBeat() {
+  pulseTimer = null;
+  if (!ctx || !sound || document.hidden || space !== "hall") return;
+  if (player.paused && document.body.dataset.shot === "heckler") {
+    // Two low drum strokes leave a pocket of silence for the player's answer.
+    tone([110], 0.18, 0, "triangle", 0.18);
+    tone([82.4], 0.15, 0, "sine", 0.28, 0.22);
+    noise(520, 130, 0.09, 0.18, 0.22);
+  }
+  pulseTimer = setTimeout(tensionBeat, 2550);
+}
 // A single air bed crossfades between the open street and the enclosed hall.
 let space = "", air, airFilter, airGain, detailTimer;
 function mixAir() {
+  syncGallery();
   if (!air) return;
   const level = space === "street" ? 0.075 : 0.042;
   airGain.gain.setTargetAtTime(player.paused ? level : level * 0.28, ctx.currentTime, 0.16);
@@ -242,6 +317,7 @@ function detail() {
   detailTimer = setTimeout(detail, 4400 + Math.random() * 3400);
 }
 function syncAtmosphere() {
+  syncGallery();
   if (!ctx || !sound || !space || document.hidden) {
     clearTimeout(detailTimer);
     if (air) { air.stop(); air.disconnect(); airFilter.disconnect(); airGain.disconnect(); air = null; }
@@ -274,6 +350,7 @@ export function ambience(next) {
 export function reward(points, streak) {
   const tier = points >= 35 ? 2 : points >= 20 ? 1 : 0;
   const lift = 2 ** (Math.min(5, Math.max(0, streak - 1)) / 12);
+  if (playSample(["counter", "double", "jackpot"][tier], [0.64, 0.73, 0.83][tier], lift)) return;
   const ticks = [[0.06], [0.06, 0.13, 0.23], [0.06, 0.10, 0.15, 0.22, 0.31, 0.44]][tier];
   for (const [i, at] of ticks.entries()) {
     noise(2450, 1150, 0.035, 0.12, at);
@@ -304,19 +381,23 @@ export function fx(kind) {
   }
   if (kind === "tallyEnd") {
     noise(780, 160, 0.095, 0.28);
-    tone([784, 1175], 0.065, 0.04, "sine", 0.32);
+    tone([784, 1175], 0.16, 0.04, "sine", 0.32);
   }
   if (kind === "key") noise(1900, 650, 0.042, 0.13);
-  if (kind === "button") tone([440, 620], 0.045, 0.035, "triangle", 0.09);
+  if (kind === "button") tone([440, 620], 0.095, 0.035, "triangle", 0.09);
   if (kind === "send") {
+    tone([165, 110], 0.24, 0.035, "triangle", 0.15);
+    noise(3100, 800, 0.08, 0.42);
     noise(320, 1800, 0.2, 0.21);
     tone([147, 294], 0.09, 0.04);
   }
   if (kind === "gasp") {
+    if (playSample("intake", 0.47, 0.94 + Math.random() * 0.13)) return;
     noise(420, 1750, 0.38, 0.29);
     noise(800, 2400, 0.32, 0.17, 0.09);
   }
   if (kind === "miss") {
+    playSample("intake", 0.30, 0.80);
     noise(1200, 260, 0.24, 0.18);
     tone([196, 147], 0.07, 0.08, "sawtooth", 0.16);
   }

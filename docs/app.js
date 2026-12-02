@@ -1,4 +1,4 @@
-import {fx,tone,speak,stopVoice,ambience,reward} from "./audio.js";
+import {fx,tone,speak,stopVoice,ambience,reward,warmPlayerVoice} from "./audio.js";
 import {judge} from "./live.js";
 import { setHall, finishCamera } from "./world.js";
 import { debates } from "./debates.js";
@@ -67,8 +67,9 @@ function paintLetters(count){
 function reveal(){
   cancelAnimationFrame(letterFrame);finishCamera();cancelAnimationFrame(letterFrame);paintLetters(letters.length);
 }
+let voicedCounter = null;
 function readLine(){
-  if(playing&&!$("whisper").open&&!$("recap").open){const r=current();const dynamic=mode==="live"&&(state.pick||state.turn>0);speak(state.pick?r.reply:r.quote,dynamic?null:opponent().portrait+"-"+(state.pick?"a":"q")+state.turn,state.pick?"debater":"crowd"+opponent().portrait);}
+  if(playing&&!$("whisper").open&&!$("recap").open){const r=current();const dynamic=mode==="live"&&(state.pick||state.turn>0);if(!(mode==="live" && voicedCounter && (request || (state.pick && voicedCounter===r.reply))))speak(state.pick?r.reply:r.quote,dynamic?null:opponent().portrait+"-"+(state.pick?"a":"q")+state.turn,state.pick?"debater":"crowd"+opponent().portrait);}
   cancelAnimationFrame(letterFrame);
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){paintLetters(letters.length);return;}
   const start=performance.now();
@@ -80,6 +81,7 @@ function readLine(){
   letterFrame=requestAnimationFrame(next);
 }
 function prepareLine(line,key){
+  if(!state.pick && !request)voicedCounter=null;
   if(key===lineVersion)return;
   if(playing&&!state.pick&&state.introSeen&&!$("whisper").open)fx("room");
   if(playing&&!reducedMotion.matches)document.querySelector(".hud").animate([{transform:"translateY(-2px)",opacity:.78},{transform:"none",opacity:1}],{duration:230});
@@ -154,7 +156,7 @@ $("whisperStep").onclick=()=>{
   },reducedMotion.matches?0:720);
 };
 $("whisper").oncancel=e=>{if(replayingBrief){stopVoice();return;}e.preventDefault();location.hash="menu";};
-$("whisper").addEventListener("close",()=>{if(!$("whisper").open){ambience(playing&&!$("recap").open?"hall":"");clearTimeout(streetTimer);cancelAnimationFrame(whisperFrame);whisperPending=false;}});
+$("whisper").addEventListener("close",()=>{if(!$("whisper").open){ambience(!playing?"lobby":$("recap").open?"":"hall");clearTimeout(streetTimer);cancelAnimationFrame(whisperFrame);whisperPending=false;}});
 $("caseBtn").onclick=()=>openWhisper(true);
 
 function showRecap(){
@@ -177,11 +179,18 @@ function showRecap(){
   for(const p of pulls.filter(p=>p.points===highest))names.set(p.name,(names.get(p.name)||0)+1);
   for(const [name,count] of names){
     const li=document.createElement("li");
-    li.dataset.points=highest;li.textContent=name+(count>1?" ×"+count:"")+"  ·  "+tierFor(highest)+"  +"+highest;
+    li.dataset.points=highest;li.append(chip(name));if(count>1)li.append(" ×"+count);
     li.style.setProperty("--order",list.children.length);list.append(li);
   }
   if(!names.size){const li=document.createElement("li");li.textContent=state.history.some(Boolean)?"Earlier pull details weren’t saved.":"No pulls this round.";list.append(li);}
-  else if((state.pulls||[]).filter(Boolean).length<7){const li=document.createElement("li");li.textContent="Showing saved pulls only.";list.append(li);}
+  const grades=$("recapGrades");grades.replaceChildren();
+  if(mode==="live") {
+    const turns=state.conversation.filter(item=>item?.stats);
+    if(turns.length){
+      const best=turns.reduce((a,b)=>quality(a)>=quality(b)?a:b);
+      grades.append(heading("Strongest counter"), makeBars(best.stats), note("What landed",best.strength));
+    }
+  }
   $("recapNext").textContent=daily?"Play Endless":"Next topic";
   if(!$("recap").open)$("recap").showModal();
   speak(opponent().closing,opponent().portrait+"-end","crowd"+opponent().portrait);
@@ -221,7 +230,7 @@ function showPhase(){
   for(const id of ["whisper","recap","help","library"])if($(id).open)$(id).close();
   const hash=location.hash.slice(1);
   playing=["daily","endless","live"].includes(hash);
-  ambience(playing?"hall":"");
+  ambience(playing?"hall":"lobby");
   document.body.dataset.phase=playing?"play":"title";
   $("titleScreen").hidden=playing;$("run").hidden=!playing;$("home").hidden=!playing;
   switchMode(playing?hash:"daily");
@@ -256,7 +265,7 @@ function showList(){
   choices=rank($("answer").value);active=-1;
   $("answer").removeAttribute("aria-activedescendant");
   $("options").replaceChildren(...choices.map(({item},i)=>{
-    const div=document.createElement("div");div.textContent=item.name;
+    const div=document.createElement("div");div.append(chip(item.name));
     const value=document.createElement("span");value.className="option-value";value.dataset.points=item.points;value.textContent=tierFor(item.points)+" · "+item.points;div.append(value);
     div.id="opt"+i;div.role="option";div.setAttribute("aria-selected","false");
     div.onmousedown=e=>e.preventDefault();div.onclick=()=>choose(i);return div;
@@ -294,7 +303,7 @@ async function liveCounter(){
   const timer=setTimeout(()=>controller.abort(),65000);
   try{
     if(request!==controller)return;
-    $("hint").textContent="The crowd is considering your counter…";fx("send");stopVoice();
+    $("hint").textContent="The crowd is considering your counter…";fx("send");voicedCounter=answer;speak(answer,null,"debater");
     const history=state.conversation??=[],quote=current().quote;
     const verdict=await judge({rival:opponent(),turn:state.turn,quote,answer,history,signal:controller.signal});
     if(request!==controller)return;
@@ -318,7 +327,8 @@ function scoreCounter(hit){
   state.streak=hit?(state.streak??(state.history.length-1-state.history.lastIndexOf(false)))+1:0;
   state.award=hit?entryFor(state.pick).points:0;
   (state.pulls??=[])[state.turn]={name:state.pick,points:state.award};
-  state.points+=state.award;
+  const stats=mode==="live" ? state.conversation?.[state.turn]?.stats : null;
+  state.points+=state.award+(stats?.reduce((sum,item)=>sum+item.score,0)??0);
   state.correct+=Number(hit);state.reviewed++;state.history.push(hit);state.history=state.history.slice(-7);
   save();render();fileLeaf(hit);$("next")?.focus({preventScroll:true});window.scrollTo(0,0);
 };
@@ -340,7 +350,7 @@ function render(){
   document.querySelector(".location").textContent=caseNo;
   const needsIntro=playing&&(state.rebrief || (state.turn===0&&!state.pick&&!state.introSeen));
   $("skipCase").hidden=$("skipBrief").hidden=!playing||daily;
-  if(needsIntro)openWhisper();
+  if(needsIntro){if(live && !$("whisper").open)warmPlayerVoice();openWhisper();}
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
   $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
   $("begin").textContent="Daily Challenge";
@@ -358,11 +368,9 @@ function render(){
   $("form").hidden=!!state.pick;$("answer").value="";$("hint").textContent="";
   const panel=$("result");panel.hidden=!state.pick;panel.replaceChildren();if(!state.pick)return;
   const hit=state.history.at(-1);panel.dataset.hit=String(hit);panel.dataset.sealed=String(done);
-  const title=document.createElement("h2");title.textContent=(hit?"Counter landed":"Missed the fallacy")+" · "+(hit?state.pick:record.answers[0]);
   const exchange=document.createElement("details");
-  const summary=document.createElement("summary");summary.textContent="Review";
-  const original=document.createElement("p");original.textContent=record.quote;
-  exchange.append(summary,original);
+  const summary=document.createElement("summary");summary.textContent="Breakdown";
+  exchange.append(summary);
   const next=document.createElement("button");next.id="next";next.textContent=state.turn===6?"See final tally":"Hear the crowd";
   next.onclick=()=>{
     if(rollover())return;
@@ -372,35 +380,61 @@ function render(){
   };
   const award=document.createElement("strong");
   award.className="award";award.dataset.points=state.award;
-  award.textContent=hit?tierFor(state.award)+" · +"+state.award+" pts":"+0 pts";
-
-  panel.append(award);
-  const reason=document.createElement("p");reason.className="result-reason";reason.textContent=live?(state.conversation[state.turn].identified.join(" · ")||"No flaw identified"):hit?state.pick:"Look for "+record.answers[0];panel.append(reason);
-  if(live){const coaching=document.createElement("p");coaching.className="live-feedback";coaching.textContent=state.conversation[state.turn].feedback;panel.append(coaching);}
-  panel.append(exchange);exchange.append(title);
-  const alternatives=record.answers.filter(name=>name!==state.pick).sort((a,b)=>entryFor(b).points-entryFor(a).points);
-  if(alternatives.length){
-    const other=document.createElement("small");
-    other.textContent="Also accepted: "+alternatives.map(name=>name+" ("+entryFor(name).points+" pts)").join(" · ");
-    exchange.append(other);
+  const verdict=live?state.conversation[state.turn]:null;
+  const grade=quality(verdict);
+  award.textContent="+"+(state.award+grade)+" pts";
+  const pulls=live?verdict.identified:hit?[state.pick]:[];
+  const chips=document.createElement("div");chips.className="pull-strip";
+  for(const name of pulls)chips.append(chip(name));
+  if(!pulls.length){chips.append("Missed ",chip(record.answers[0]));}
+  panel.append(award,chips);
+  if(verdict?.stats){
+    panel.append(makeBars(verdict.stats));
+    panel.append(note("What landed",verdict.strength),note("Next time",verdict.improve));
+    exchange.append(note("Points",grade+" for delivery + "+state.award+" for the pull."));
+  }else if(verdict?.feedback)exchange.append(note("Your counter",verdict.feedback));
+  if(live){
+    const replay=document.createElement("button");replay.type="button";replay.textContent="▶ Your counter";
+    replay.onclick=()=>speak(verdict.answer,null,"debater");exchange.append(replay);
   }
-  const best=entryFor([...record.answers].sort((a,b)=>entryFor(b).points-entryFor(a).points)[0]);
-  if(best.points>10){
-    const clue=document.createElement("p");clue.className="precision-note";
-    clue.textContent=best.name+" — "+best.definition;exchange.append(clue);
+  exchange.append(note("Their claim",record.quote));
+  const others=record.answers.filter(name=>!pulls.includes(name));
+  if(others.length){
+    exchange.append(heading(pulls.length?"Also in that line":"Listen for"));
+    const row=document.createElement("div");row.className="pull-strip";
+    others.forEach(name=>row.append(chip(name)));exchange.append(row);
+    const best=others.map(entryFor).sort((a,b)=>b.points-a.points)[0];
+    exchange.append(note(best.name,best.definition));
   }
-  if(!live && (!hit || normalize(state.typed)!==normalize(state.pick))){
-    const recorded=document.createElement("small");recorded.textContent="Your answer: "+state.pick;exchange.append(recorded);
-  }
-  if(state.turn===6){const closing=document.createElement("p");closing.textContent=rival.name+" › “"+rival.closing+"”";exchange.append(closing);}
-  if(hit && state.streak>=2){const badge=document.createElement("span");badge.className="streak";badge.textContent="✦ "+state.streak+" in a row";exchange.append(badge);}
+  if(!live&&!hit)exchange.append(heading("Your pick"),chip(state.pick));
+  panel.append(exchange);
   panel.append(next);
 }
 $("endless").onclick=()=>{location.hash="endless";};
+function quality(verdict){return verdict?.stats?.reduce((sum,stat)=>sum+stat.score,0)??0;}
+function chip(name){
+  const entry=entryFor(name), el=document.createElement("span");
+  el.className="option-value fallacy-chip";el.dataset.points=entry?.points??0;
+  el.textContent=name;if(entry)el.title=tierFor(entry.points)+" · "+entry.points+" pts";return el;
+}
+function heading(label){const el=document.createElement("h3");el.textContent=label;return el;}
+function note(label,text){
+  const row=document.createElement("section"),body=document.createElement("p");
+  row.className="review-note";body.textContent=text;row.append(heading(label),body);return row;
+}
+function makeBars(stats){
+  const group=document.createElement("div");group.className="stat-grid";
+  for(const {label,score} of stats){
+    const row=document.createElement("div"),meter=document.createElement("meter"),value=document.createElement("b");
+    meter.min=0;meter.max=5;meter.value=score;meter.setAttribute("aria-label",label);
+    value.textContent=score+"/5";row.append(label,value,meter);group.append(row);
+  }
+  return group;
+}
 function drawIndex(){
   const q=normalize($("search").value);$("defs").replaceChildren();
   for(const entry of catalog.filter(e=>[e.name,...e.aliases].some(v=>normalize(v).includes(q)))){
-    const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=entry.name+" · "+tierFor(entry.points)+" · "+entry.points+" pts";dd.textContent=entry.definition;$("defs").append(dt,dd);
+    const dt=document.createElement("dt"),dd=document.createElement("dd");dt.append(chip(entry.name));dd.textContent=entry.definition;$("defs").append(dt,dd);
   }
   if(!$("defs").children.length)$("defs").textContent="No matching entries.";
 }
