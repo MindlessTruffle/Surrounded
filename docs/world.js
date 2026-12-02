@@ -68,7 +68,8 @@ function student(i,time,reaction){
   ctx.save();ctx.translate(x,y);
   ctx.scale(x<W/2?size/305:-size/305,size/305);
   ctx.rotate(reaction*.075+pose.tilt*Math.PI/180);ctx.scale(1,pose.stretch);
-  ctx.drawImage(audience,wardrobe[i]*sw,pose.cel*sh,sw,sh,-112,-sh+6,sw,sh);
+  // Sprite resolution can change independently of its size on the bench.
+  ctx.drawImage(audience,wardrobe[i]*sw,pose.cel*sh,sw,sh,-112,-314,360,320);
   ctx.restore();
 }
 function suit(id,x,y,size){
@@ -142,8 +143,11 @@ function draw(now){
 }
 function repaint(){cancelAnimationFrame(frame);draw(performance.now());}
 function resize(){
-  const ratio=Math.min(devicePixelRatio||1,2);
-  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);repaint();
+  // Use native density on phones while bounding the backing store on large displays.
+  const ratio=Math.min(devicePixelRatio||1,Math.sqrt(16777216/(innerWidth*innerHeight)));
+  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);
+  ctx.imageSmoothingQuality="high";
+  repaint();
 }
 export function setHall(inPlay,chair,view,lineKey,points){
   playing=inPlay;seat=chairs[chair];shot=view;award=points;
