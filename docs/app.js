@@ -20,8 +20,12 @@ function opponentOrder(previous){
 let mode="daily",day=localDay(),state,choices=[],active=-1;
 const key=()=> "slippery-slope.debate.v1."+mode;
 function load(){
+  const dailyOpponent=Math.floor(Date.parse(day+"T00:00:00Z")/86400000)%debates.length;
   try{state=JSON.parse(localStorage.getItem(key()));}catch{state=null;}
   if(state && (mode==="endless" || state.day===day)){
+    if(mode==="endless" && !state.independentStart && state.pos===0 && !state.reviewed && !state.introSeen && state.deck[0]===dailyOpponent){
+      state.deck=opponentOrder(dailyOpponent);state.independentStart=true;save();
+    }
     if(state.points===undefined){
       state.points=state.correct*10;
       state.award=state.pick && state.history.at(-1) ? 10 : 0;
@@ -29,8 +33,8 @@ function load(){
     }
     return;
   }
-  const dailyOpponent=Math.floor(Date.parse(day+"T00:00:00Z")/86400000)%debates.length;
-  state={day,deck:mode==="daily"?[dailyOpponent]:opponentOrder(),pos:0,turn:0,reviewed:0,correct:0,points:0,award:0,streak:0,history:[],pulls:[],caseStartPoints:0,pick:null,typed:""};
+
+  state={day,independentStart:true,deck:mode==="daily"?[dailyOpponent]:opponentOrder(dailyOpponent),pos:0,turn:0,reviewed:0,correct:0,points:0,award:0,streak:0,history:[],pulls:[],caseStartPoints:0,pick:null,typed:""};
   save();
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
@@ -148,10 +152,18 @@ $("recapNext").onclick=()=>{
   if(rollover())return;
   $("recap").close();
   if(mode==="daily"){location.hash="endless";return;}
+  advanceEndless();
+};
+function advanceEndless(){
+  if(mode!=="endless" || !playing)return;
+  clearTimeout(streetTimer);clearTimeout(impactTimer);$("impact").hidden=true;
+  if($("whisper").open)$("whisper").close();
+  state.award=0;
   state.caseStartPoints=state.points;state.pulls=[];state.turn=0;state.introSeen=false;state.history=[];state.pos++;
   if(state.pos===state.deck.length){state.deck=opponentOrder(state.deck.at(-1));state.pos=0;}
   state.pick=null;state.typed="";save();render();
-};
+}
+$("skipCase").onclick=$("skipBrief").onclick=advanceEndless;
 function switchMode(next){mode=next;day=localDay();load();render();}
 function showPhase(){
   clearTimeout(impactTimer);$("impact").hidden=true;
@@ -247,6 +259,7 @@ function render(){
     const item=document.createElement("li");item.textContent=line;return item;
   }));
   const needsIntro=playing&&state.turn===0&&!state.pick&&!state.introSeen;
+  $("skipCase").hidden=$("skipBrief").hidden=!playing||daily;
   if(needsIntro)openWhisper();
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
   $("rivalRole").textContent=state.pick?(state.history.at(-1)?"Your counter":"Suggested reply"):state.turn===0?rival.role+" · "+seats[seat]:"Audience";
