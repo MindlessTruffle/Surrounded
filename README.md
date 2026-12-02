@@ -13,7 +13,7 @@ Run `node preview.mjs` or double-click `preview.cmd`, then open http://127.0.0.1
 Adapted from [Krillion Studio](https://github.com/mindlesstruffle/krillion-studio). VT323 is distributed under the included Open Font License.
 ## Voice and sound
 
-The game streams a recorded Kokoro voice line when its speaker takes the floor. Generated dialogue uses the browser's speech voices when available. Voices and effects have independent switches in the game menu. The briefing has its own shortcut to the voice switch. Both preferences persist in this browser.
+The game streams a recorded Kokoro voice line when its speaker takes the floor. Open mic synthesizes generated lines in the same five Kokoro voices. Its first generated line downloads a speech model to the browser. Voices and effects have independent switches in the game menu. A bottom-center mute button follows the active speaker. Both preferences persist in this browser.
 
 ## Open mic (experimental Endless)
 

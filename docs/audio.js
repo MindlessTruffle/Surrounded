@@ -37,66 +37,65 @@ function unlock() {
 }
 for (const e of ["pointerdown", "keydown"])
   document.addEventListener(e, unlock, { capture: true, passive: true });
+const speechButton = $("briefVoice");
+const crowdVoices = ["bf_emma", "bm_fable", "bm_george", "af_sarah", "bm_fable", "bf_emma", "bm_fable", "af_sarah"];
+let synthesizer, objectURL;
+
+function speechControl(visible) {
+  if (visible) {
+    const host = document.querySelector("dialog[open]#whisper, dialog[open]#recap") || document.body;
+    if (speechButton.parentElement !== host) host.append(speechButton);
+  }
+  speechButton.hidden = !visible;
+  speechButton.textContent = voice ? "Mute voices" : "Unmute voices";
+  speechButton.setAttribute("aria-pressed", String(!voice));
+}
 export function stopVoice() {
   version++;
+  player.onerror = player.onended = null;
   player.pause();
-  player.onerror = null;
-  if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) {
-    window.speechSynthesis.cancel();
-  }
+  if (objectURL) { URL.revokeObjectURL(objectURL); objectURL = null; }
   current = null;
+  speechControl(false);
 }
-export function speak(text, clip, role = "crowd") {
+export function speak(text, clip, role = "crowd0") {
   stopVoice();
   if (!text) return;
   current = { text, clip, role };
+  speechControl(true);
   if (!voice || !unlocked || document.hidden) return;
   const token = version;
-  function synthetic() {
-    if (token !== version || !window.speechSynthesis || !voice) return;
-    const u = new SpeechSynthesisUtterance(text);
-    const british = ["crowd0", "crowd2", "crowd6"].includes(role);
-    u.lang = british ? "en-GB" : "en-US";
-    const voices = speechSynthesis
-      .getVoices()
-      .filter(
-        (v) => v.lang.toLowerCase().replace("_", "-") === u.lang.toLowerCase(),
-      );
-    const slot =
-      role === "debater"
-        ? 0
-        : role === "brief"
-          ? 1
-          : 2 + (Number(role.slice(5)) || 0);
-    if (voices.length) u.voice = voices[slot % voices.length];
-    u.rate = role === "brief" ? 0.93 : role === "debater" ? 0.98 : 1.02;
-    u.pitch = role.startsWith("crowd") ? 1.05 : 0.96;
-    speechSynthesis.speak(u);
-  }
-  if (!clip) {
-    synthetic();
-    return;
-  }
-  player.src = "speech/" + clip + ".mp3";
   player.volume = 0.85;
-  player.onerror = () => {
-    if (player.onerror) {
-      player.onerror = null;
-      synthetic();
-    }
-  };
-  player.play().catch((e) => {
-    if (token === version && e.name !== "AbortError" && player.onerror) {
-      player.onerror = null;
-      synthetic();
-    }
+  player.onended = () => { if (version === token) stopVoice(); };
+  function generate() {
+    if (token !== version) return;
+    player.onerror = null;
+    const preset = role === "brief" ? "bm_george" : role === "debater" ? "am_adam" : crowdVoices[Number(role.slice(5))];
+    if (!preset) { stopVoice(); return; }
+    try {
+      synthesizer ??= new Worker(new URL("./voice-worker.js", import.meta.url), {type:"module"});
+      synthesizer.onmessage = ({data}) => {
+        if (data.token !== version) return;
+        if (!data.blob) { stopVoice(); return; }
+        objectURL = URL.createObjectURL(data.blob);
+        player.src = objectURL;
+        player.play().catch(() => { if (token === version) stopVoice(); });
+      };
+      synthesizer.onerror = () => { synthesizer.terminate(); synthesizer = null; if (version === token) stopVoice(); };
+      synthesizer.postMessage({token,text,voice:preset});
+    } catch { stopVoice(); }
+  }
+  if (!clip) { generate(); return; }
+  player.src = "speech/" + clip + ".mp3";
+  player.onerror = generate;
+  player.play().catch((error) => {
+    if (error.name !== "AbortError" && player.onerror === generate) generate();
   });
 }
 function controls() {
   for (const [id, on, label] of [
     ["sound", sound, "Effects"],
     ["voiceToggle", voice, "Voices"],
-    ["briefVoice", voice, "Voices"],
   ]) {
     const b = $(id);
     b.textContent = label + (on ? " on" : " off");

@@ -204,7 +204,10 @@ body[data-phase=title]::before{content:"";position:fixed;inset:0;pointer-events:
 #liveStart{width:100%;display:flex;align-items:center;justify-content:center;gap:.55em;min-height:34px;border:0;border-block:2px solid #242424;background:#292929;color:white;font:23px/1 Arcade,monospace;text-transform:uppercase;box-shadow:none}
 #liveStart span{font-size:.68em;color:#ddd;text-transform:none}
 #voiceToggle,#briefVoice,#skipBrief{touch-action:manipulation}
-#briefVoice{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));color:white;background:#222;font:20px/1 Arcade,monospace}
+#briefVoice{position:fixed;z-index:30;top:auto;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:40px;padding:6px 16px;color:white;background:#222;border:2px solid #eee;font:20px/1 Arcade,monospace;white-space:nowrap}
+#briefVoice[hidden]{display:none}
+#whisper #whisperStep{padding-bottom:max(62px,calc(54px + env(safe-area-inset-bottom)))}
+body[data-phase="play"] main{padding-bottom:max(60px,calc(54px + env(safe-area-inset-bottom)))}
 #sound:after,#sound[aria-pressed=true]:after{content:none}
 #promptLabel{display:block;margin:0 0 5px;font:21px/1 Arcade,monospace;color:#fff;text-shadow:1px 2px #111}
 #freeAnswer{box-sizing:border-box;min-width:0;flex:1;resize:vertical;max-height:8em;padding:8px 12px;border:2px solid #222;background:#faf6ec;color:#222;font:22px/1.1 Arcade,monospace}

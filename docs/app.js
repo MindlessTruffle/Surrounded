@@ -118,7 +118,7 @@ function sayWhisper(){
   $("whisperCount").textContent="IN CONFIDENCE  /  "+(whisperIndex+1)+" OF 3";
   $("whisperTranscript").textContent=line;
   $("whisperLine").textContent="";
-  speak(line,whisperIndex<2?opponent().portrait+"-w"+whisperIndex:mode==="live"?null:"brief","brief");
+  speak(line,whisperIndex<2?opponent().portrait+"-w"+whisperIndex:mode==="live"?"brief-live":"brief","brief");
   if(reducedMotion.matches){finishWhisperLine();return;}
   whisperPending=true;
   $("whisperCue").textContent="Reveal line  ›";
@@ -158,7 +158,7 @@ $("whisper").addEventListener("close",()=>{if(!$("whisper").open){clearTimeout(s
 $("caseBtn").onclick=()=>openWhisper(true);
 
 function showRecap(){
-  stopVoice();fx(state.history.some(Boolean)?"win":"miss");speak(opponent().closing,opponent().portrait+"-end");
+  stopVoice();fx(state.history.some(Boolean)?"win":"miss");
   const daily=mode==="daily",hasBase=daily||Number.isFinite(state.caseStartPoints);
   const total=state.points-(daily?0:(state.caseStartPoints??0));
   $("recapTopic").textContent=opponent().topic;
@@ -183,6 +183,7 @@ function showRecap(){
   else if((state.pulls||[]).filter(Boolean).length<7){const li=document.createElement("li");li.textContent="Showing saved pulls only.";list.append(li);}
   $("recapNext").textContent=daily?"Play Endless":"Next topic";
   if(!$("recap").open)$("recap").showModal();
+  speak(opponent().closing,opponent().portrait+"-end","crowd"+opponent().portrait);
   cancelAnimationFrame(tallyFrame);const start=performance.now();
   let tallyBeat=-1;
   function count(now){
