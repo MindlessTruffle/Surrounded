@@ -24,3 +24,5 @@ Open mic sends the counter and recent debate turns to the proxy. The server cons
 For localhost, set `OPENROUTER_API_KEY` in the environment or in the ignored `.dev.vars` file alongside `preview.mjs`, then run `node preview.mjs` using Node 22 or later. GitHub Pages serves only `docs/`.
 
 For production, authenticate Wrangler and run `npx wrangler deploy --secrets-file .dev.vars`. Set `productionEndpoint` in `docs/proxy-config.js` to the deployed HTTPS Worker URL followed by `/api/debate` before publishing the frontend. The Worker restricts browser origins to the game's GitHub Pages origin and applies per-client and shared rate limits. Provider availability and quotas still apply.
+
+The production frontend uses https://surrounded-open-mic.pages.dev/api/debate. The Cloudflare Pages function in proxy-edge forwards requests through its DEBATE service binding to the Worker. To update this gateway, run npx --package=wrangler@4.80.0 wrangler pages deploy public --branch main from proxy-edge.

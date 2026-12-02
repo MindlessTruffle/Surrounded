@@ -1,0 +1,6 @@
+{
+  "name": "surrounded-open-mic",
+  "compatibility_date": "2025-04-01",
+  "pages_build_output_dir": "./public",
+  "services": [{"binding":"DEBATE","service":"surrounded-open-mic"}]
+}
