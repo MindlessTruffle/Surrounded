@@ -95,33 +95,60 @@ const setups=[
   ["Ruth wants your hiking group to take the ridge trail at sunrise.","Get Ruth to check the weather before picking a trail."]
 ];
 let impactTimer,streetTimer,tallyFrame,whisperIndex=0;
+let whisperFrame=0,whisperPending=false,replayingBrief=false;
 const liveBrief="Explain what’s wrong in your own words. OpenRouter grades your reply, then the crowd answers back.";
 const whispers=()=>[...setups[opponent().portrait],mode==="live"?liveBrief:"Seven people will speak up. Name the fallacy each one uses."];
-function sayWhisper(){
-  $("whisperCount").textContent="IN CONFIDENCE  /  "+(whisperIndex+1)+" OF 3";
-  $("whisperLine").textContent=whispers()[whisperIndex];
-  speak(whispers()[whisperIndex],whisperIndex<2?opponent().portrait+"-w"+whisperIndex:mode==="live"?null:"brief","brief");
-  $("whisperCue").textContent=whisperIndex===2?"Face the crowd  ›":"Listen  ›";
-  if(!reducedMotion.matches)$("whisperLine").animate([{opacity:0,translate:"0 5px"},{opacity:1,translate:"0 0"}],{duration:270});
+function finishWhisperLine(){
+  cancelAnimationFrame(whisperFrame);
+  whisperPending=false;
+  $("whisperLine").textContent=$("whisperTranscript").textContent;
+  $("whisperCue").textContent=whisperIndex<2?"Listen  ›":replayingBrief?"Back  ›":"Face the crowd  ›";
 }
-function openWhisper(){
+function sayWhisper(){
+  cancelAnimationFrame(whisperFrame);
+  const line=whispers()[whisperIndex];
+  $("whisperCount").textContent="IN CONFIDENCE  /  "+(whisperIndex+1)+" OF 3";
+  $("whisperTranscript").textContent=line;
+  $("whisperLine").textContent="";
+  speak(line,whisperIndex<2?opponent().portrait+"-w"+whisperIndex:mode==="live"?null:"brief","brief");
+  if(reducedMotion.matches){finishWhisperLine();return;}
+  whisperPending=true;
+  $("whisperCue").textContent="Reveal line  ›";
+  let index=0,deadline=performance.now()+90;
+  function type(now){
+    if(!$("whisper").open)return;
+    const before=index;
+    while(index<line.length && now>=deadline){
+      const ch=line[index++];
+      deadline+=/[.!?]/.test(ch)?110:/[,;:]/.test(ch)?70:24;
+    }
+    if(index!==before){$("whisperLine").textContent=line.slice(0,index);fx("letter");}
+    if(index===line.length)finishWhisperLine();
+    else whisperFrame=requestAnimationFrame(type);
+  }
+  whisperFrame=requestAnimationFrame(type);
+}
+function openWhisper(replay=false){
   if($("whisper").open)return;
-  whisperIndex=0;$("whisper").classList.remove("leaving");$("whisperStep").disabled=false;
-  sayWhisper();$("whisper").showModal();$("whisperStep").focus();
+  replayingBrief=replay;whisperIndex=0;$("whisper").classList.remove("leaving");$("whisperStep").disabled=false;
+  $("whisper").showModal();sayWhisper();$("whisperStep").focus();
 }
 $("whisperStep").onclick=()=>{
   if(rollover())return;
+  if(whisperPending){finishWhisperLine();return;}
   if(whisperIndex<2){whisperIndex++;sayWhisper();tone([247,294]);return;}
   $("whisperStep").disabled=true;$("whisper").classList.add("leaving");
   streetTimer=setTimeout(()=>{
+    if(replayingBrief){stopVoice();$("whisper").close();menu.querySelector("summary").focus();return;}
     stopVoice();fx("room");state.introSeen=true;save();$("whisper").close();render();
     if(!reducedMotion.matches)$("world").animate([{transform:"scale(1.6)",filter:"grayscale(1)"},{transform:"scale(1)",filter:"grayscale(0)"}],{duration:920,easing:"cubic-bezier(.2,.7,.2,1)"});
     document.querySelector(".reading").focus({preventScroll:true});
   },reducedMotion.matches?0:720);
 };
-$("whisper").oncancel=e=>{e.preventDefault();location.hash="menu";};
-$("caseBtn").onclick=()=>{$("file").showModal();$("fileBack").focus();};
-$("fileBack").textContent="Back";$("fileBack").onclick=()=>$("file").close();
+$("whisper").oncancel=e=>{if(replayingBrief){stopVoice();return;}e.preventDefault();location.hash="menu";};
+$("whisper").addEventListener("close",()=>{if(!$("whisper").open){clearTimeout(streetTimer);cancelAnimationFrame(whisperFrame);whisperPending=false;}});
+$("caseBtn").onclick=()=>openWhisper(true);
+
 function showRecap(){
   stopVoice();fx(state.history.some(Boolean)?"win":"miss");speak(opponent().closing,opponent().portrait+"-end");
   const daily=mode==="daily",hasBase=daily||Number.isFinite(state.caseStartPoints);
@@ -181,7 +208,7 @@ function showPhase(){
   cancelJudge();stopVoice();$("freeAnswer").value="";
   clearTimeout(impactTimer);$("impact").hidden=true;
   clearTimeout(streetTimer);cancelAnimationFrame(tallyFrame);
-  for(const id of ["file","whisper","recap","routerDialog","help","library"])if($(id).open)$(id).close();
+  for(const id of ["whisper","recap","routerDialog","help","library"])if($(id).open)$(id).close();
   const hash=location.hash.slice(1);
   playing=["daily","endless","live"].includes(hash);
   document.body.dataset.phase=playing?"play":"title";
@@ -304,10 +331,6 @@ function render(){
   $("caseProgress").textContent="Round "+(state.turn+1)+" / 7";
   const caseNo="DEBATE "+String(rival.portrait+1).padStart(3,"0");
   document.querySelector(".location").textContent=caseNo;
-  $("fileTitle").textContent=rival.topic;
-  $("fileBrief").replaceChildren(...[...setups[rival.portrait],live?liveBrief:"Name the fallacy in each of the crowd’s seven arguments."].map(line=>{
-    const item=document.createElement("li");item.textContent=line;return item;
-  }));
   const needsIntro=playing&&state.turn===0&&!state.pick&&!state.introSeen;
   $("skipCase").hidden=$("skipBrief").hidden=!playing||daily;
   if(needsIntro)openWhisper();

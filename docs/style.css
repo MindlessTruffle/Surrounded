@@ -156,13 +156,15 @@ body[data-phase=title]::before{content:"";position:fixed;inset:0;pointer-events:
 @keyframes miss-stagger{0%{scale:.55;rotate:-15deg}45%{scale:1.16;rotate:7deg}100%{scale:1;rotate:0deg}}
 #whisper{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;border:0;background:#161616;overflow:hidden;box-shadow:none}
 #whisperStep{isolation:isolate;position:relative;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;border:0;border-radius:0;padding:16px 16px max(6dvh,env(safe-area-inset-bottom));background:transparent;box-shadow:none;color:white;text-align:left}
-#whisperStep::before{content:"";position:absolute;z-index:-2;inset:0;background:url(chamber-portrait.webp) center 42%/cover no-repeat;transition:filter .65s,transform .72s,opacity .72s}
+#whisperStep{background:#111615}
+#whisperStep::before{content:"";position:absolute;z-index:-2;left:50%;top:42%;width:max(100%,177.78dvh);aspect-ratio:16/9;transform:translate(-50%,-42%);background:radial-gradient(ellipse 29% 54% at 49% 37%,transparent 20%,#11161522 44%,#111615bd 78%,#111615fa 110%),url(chamber-portrait.webp) center/cover no-repeat;transition:filter .65s,opacity .72s,scale .72s}
+.whisper-copy{display:grid}.whisper-copy span{grid-area:1 / 1}#whisperTranscript{opacity:0;pointer-events:none}#whisperLine{text-align:left}
 #whisperStep::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(transparent 45%,#1119 100%)}
 .whisper-caption{display:grid;width:min(680px,100%);gap:8px;border-left:5px solid #eee;padding:12px 20px;background:#151515f2;box-shadow:6px 5px #0007;transform:rotate(-1deg);transition:opacity .25s}
 #whisperCount,#whisperCue{font:18px/1 Arcade,monospace;color:#dcdcdc;letter-spacing:.08em}
-#whisperLine{font:clamp(28px,4vw,50px)/.98 Arcade,monospace;color:white}
+.whisper-copy{font:clamp(28px,4vw,50px)/.98 Arcade,monospace;color:white}
 #whisperCue{text-align:right}
-#whisper.leaving #whisperStep::before{filter:grayscale(1);transform:scale(.93);opacity:0}
+#whisper.leaving #whisperStep::before{filter:grayscale(1);opacity:0}
 #whisper.leaving .whisper-caption{opacity:0}
 #recap{width:min(490px,92vw);color:#171717;background:#fcf9f0;border:3px solid #151515;box-shadow:7px 7px #161616;max-height:88dvh}
 #recap[open]{animation:recap-in .33s ease-out}
@@ -176,7 +178,7 @@ body[data-phase=title]::before{content:"";position:fixed;inset:0;pointer-events:
 @keyframes recap-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0}}
 @media(max-aspect-ratio:1/1){.title-lockup{margin-top:clamp(0px,2vh,20px)}.key-art{top:48%;width:clamp(56px,18vw,122px)}}
 
-@media(max-aspect-ratio:2/3){#whisperStep::before{background-size:auto 80%;background-position:center top}#whisperStep{padding-bottom:max(6dvh,env(safe-area-inset-bottom))}}
+@media(max-aspect-ratio:2/3){#whisperStep::before{width:max(153vw,80dvh);top:40%;transform:translate(-50%,-45%);mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent 100%)}#whisperStep{padding-bottom:max(6dvh,env(safe-area-inset-bottom))}}
 
 #recapMarks{display:flex;gap:7px;margin:8px 0 14px}#recapMarks span{background:#222;color:white;display:grid;place-items:center;width:1.5em;height:1.5em;font:20px Arcade,monospace;animation:recap-in .24s backwards;animation-delay:calc(var(--order)*.12s)}
 
