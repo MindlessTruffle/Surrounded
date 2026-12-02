@@ -31,6 +31,7 @@ function unlock() {
     }
     master.gain.value = 0.52;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    syncAtmosphere();
   }
   if (first && voice && current)
     speak(current.text, current.clip, current.role);
@@ -112,7 +113,7 @@ $("sound").onclick = () => {
   if (sound) {
     unlock();
     fx("button");
-  } else if (master) master.gain.value = 0;
+  } else if (master) { master.gain.value = 0; syncAtmosphere(); }
   controls();
 };
 function toggleVoice() {
@@ -131,10 +132,11 @@ export function tone(
   step = 0.095,
   wave = "triangle",
   length = 0.29,
+  delay = 0,
 ) {
   if (!ctx || !sound || document.hidden) return;
   notes.forEach((frequency, i) => {
-    const at = ctx.currentTime + i * step,
+    const at = ctx.currentTime + delay + i * step,
       o = ctx.createOscillator(),
       g = ctx.createGain();
     o.type = wave;
@@ -148,7 +150,7 @@ export function tone(
     o.stop(at + length + 0.02);
   });
 }
-function noise(freq, end, duration, volume, delay = 0) {
+function noise(freq, end, duration, volume, delay = 0, pan = 0) {
   if (!ctx || !sound || document.hidden) return;
   const at = ctx.currentTime + delay,
     b = ctx.createBuffer(
@@ -174,7 +176,11 @@ function noise(freq, end, duration, volume, delay = 0) {
   g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
   src.connect(f);
   f.connect(g);
-  g.connect(master);
+  if (pan && ctx.createStereoPanner) {
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    g.connect(stereo).connect(master);
+  } else g.connect(master);
   src.start(at);
 }
 function murmur() {
@@ -209,11 +215,96 @@ function murmur() {
     osc.stop(at + 0.43);
   }
 }
+// A single air bed crossfades between the open street and the enclosed hall.
+let space = "", air, airFilter, airGain, detailTimer;
+function mixAir() {
+  if (!air) return;
+  const level = space === "street" ? 0.075 : 0.042;
+  airGain.gain.setTargetAtTime(player.paused ? level : level * 0.28, ctx.currentTime, 0.16);
+}
+player.addEventListener("playing", mixAir);
+player.addEventListener("pause", mixAir);
+player.addEventListener("ended", mixAir);
+function detail() {
+  detailTimer = null;
+  if (!air) return;
+  if (player.paused) {
+    const pan = Math.random() * 1.4 - 0.7;
+    if (space === "street") {
+      // A pair of footsteps crossing just outside the conversation.
+      noise(340, 125, 0.13, 0.10, 0, pan);
+      noise(420, 155, 0.11, 0.07, 0.36, pan * 0.55);
+    } else {
+      noise(1900, 720, 0.23, 0.055, 0, pan);
+      noise(510, 310, 0.15, 0.065, 0.24, pan);
+    }
+  }
+  detailTimer = setTimeout(detail, 4400 + Math.random() * 3400);
+}
+function syncAtmosphere() {
+  if (!ctx || !sound || !space || document.hidden) {
+    clearTimeout(detailTimer);
+    if (air) { air.stop(); air.disconnect(); airFilter.disconnect(); airGain.disconnect(); air = null; }
+    return;
+  }
+  if (air) return;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < samples.length; i++) {
+    last = 0.95 * last + (Math.random() - 0.5) * 0.15;
+    samples[i] = last;
+  }
+  air = ctx.createBufferSource(); air.buffer = buffer; air.loop = true;
+  airFilter = ctx.createBiquadFilter(); airFilter.type = "lowpass";
+  airFilter.frequency.value = space === "street" ? 1450 : 620;
+  airGain = ctx.createGain(); airGain.gain.value = 0;
+  air.connect(airFilter).connect(airGain).connect(master);
+  air.start(); mixAir();
+  detailTimer = setTimeout(detail, 2300);
+}
+export function ambience(next) {
+  space = next;
+  syncAtmosphere();
+  if (air) {
+    airFilter.frequency.setTargetAtTime(space === "street" ? 1450 : 620, ctx.currentTime, 0.25);
+    mixAir();
+  }
+}
+export function reward(points, streak) {
+  const tier = points >= 35 ? 2 : points >= 20 ? 1 : 0;
+  const lift = 2 ** (Math.min(5, Math.max(0, streak - 1)) / 12);
+  const ticks = [[0.06], [0.06, 0.13, 0.23], [0.06, 0.10, 0.15, 0.22, 0.31, 0.44]][tier];
+  for (const [i, at] of ticks.entries()) {
+    noise(2450, 1150, 0.035, 0.12, at);
+    tone([(700 + 48 * i) * lift], 0.052, 0, "triangle", 0.055, at);
+  }
+  const land = ticks.at(-1) + 0.13;
+  const chord = [[392, 587], [392, 494, 784], [392, 494, 587, 988]][tier];
+  tone(chord.map(n => n * lift), 0.072, 0.037, "triangle", 0.34, land);
+  if (tier === 2) {
+    tone([1568, 1976], 0.038, 0.095, "sine", 0.46, land + 0.13);
+    for (let i = 0; i < 8; i++) noise(1250, 580, 0.075, 0.16, land + i * 0.068, (i % 2 ? 1 : -1) * 0.58);
+  }
+}
 export function fx(kind) {
   if (kind === "letter") {
     if (performance.now() - lastTick < 54) return;
     lastTick = performance.now();
     tone([510 + Math.random() * 140], 0.017, 0, "triangle", 0.026);
+  }
+  if (kind === "bench") {
+    const pan = document.body.dataset.actorSide === "right" ? 0.6 : -0.6;
+    noise(400, 155, 0.36, 0.23, 0, pan);
+    noise(1300, 640, 0.14, 0.13, 0.12, pan);
+  }
+  if (kind === "paper") {
+    noise(1700, 3200, 0.10, 0.15);
+    noise(2900, 1050, 0.15, 0.12, 0.07);
+  }
+  if (kind === "tallyEnd") {
+    noise(780, 160, 0.095, 0.28);
+    tone([784, 1175], 0.065, 0.04, "sine", 0.32);
   }
   if (kind === "key") noise(1900, 650, 0.042, 0.13);
   if (kind === "button") tone([440, 620], 0.045, 0.035, "triangle", 0.09);
@@ -247,4 +338,5 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopVoice();
+  syncAtmosphere();
 });

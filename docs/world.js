@@ -1,3 +1,4 @@
+import {fx} from "./audio.js";
 // The inner row stays in world space through the wide shot, rise and close-up.
 const canvas=document.querySelector("#world");
 const ctx=canvas.getContext("2d"),cast=new Image(),audience=new Image();
@@ -191,7 +192,9 @@ function draw(now){
   if(playing&&!reply&&point>.08)student(seat,time,0);
   ctx.restore();
   if(playing){
+    const previousCamera = document.body.dataset.camera;
     document.body.dataset.camera=cut===1?"close":reply?(acting?(time<settleStart?(hit?"flustered":"smug"):"sitting"):"reaction"):point===1?"pointing":rise?"rising":"wide";
+    if(document.body.dataset.phase==="play" && document.body.dataset.camera==="rising" && previousCamera!=="rising" && !document.querySelector("#whisper[open]")) fx("bench");
     if(cut===1&&pending){pending=false;document.dispatchEvent(new Event("speakerready"));}
   }
   if(playing && cut<1 && !document.hidden)frame=requestAnimationFrame(draw);
