@@ -11,3 +11,12 @@ Daily rotation follows the local calendar date. Both modes save progress in this
 Run `node preview.mjs` or double-click `preview.cmd`, then open http://127.0.0.1:8948/. GitHub Pages serves `docs/` from `main`.
 
 Adapted from [Krillion Studio](https://github.com/mindlesstruffle/krillion-studio). VT323 is distributed under the included Open Font License.
+## Voice and sound
+
+The game streams a recorded Kokoro voice line when its speaker takes the floor. Generated dialogue uses the browser's speech voices when available. Voices and effects have independent switches in the game menu. The briefing has its own shortcut to the voice switch. Both preferences persist in this browser.
+
+## Open mic (experimental Endless)
+
+Write a counter in ordinary language. OpenRouter grades the explanation against the current argument and writes the crowd's next line using the conversation so far. The game awards the highest accepted rarity once per turn and lists the other flaws you identified. An interrupted request leaves the answer available to retry.
+
+On GitHub Pages, enter your own OpenRouter key when prompted. The tab keeps it in memory until a reload or close. The model receives the debate and the submitted counter. To use a private server-side key on localhost, set the environment variable `OPENROUTER_API_KEY` before starting `node preview.mjs`. Both paths select `openrouter/free`. Provider availability and account limits apply.
