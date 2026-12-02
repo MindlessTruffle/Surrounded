@@ -19,4 +19,8 @@ The game streams a recorded Kokoro voice line when its speaker takes the floor. 
 
 Write a counter in ordinary language. OpenRouter grades the explanation against the current argument and writes the crowd's next line using the conversation so far. The game awards the highest accepted rarity once per turn and lists the other flaws you identified. An interrupted request leaves the answer available to retry.
 
-On GitHub Pages, enter your own OpenRouter key when prompted. The tab keeps it in memory until a reload or close. The model receives the debate and the submitted counter. To use a private server-side key on localhost, set the environment variable `OPENROUTER_API_KEY` before starting `node preview.mjs`. Both paths select `openrouter/free`. Provider availability and account limits apply.
+Open mic sends the counter and recent debate turns to the proxy. The server constructs the grading prompt from the case and uses the fixed `openrouter/free` model. Only the verdict, coaching, and next line return to the game.
+
+For localhost, set `OPENROUTER_API_KEY` in the environment or in the ignored `.dev.vars` file alongside `preview.mjs`, then run `node preview.mjs` using Node 22 or later. GitHub Pages serves only `docs/`.
+
+For production, authenticate Wrangler and run `npx wrangler deploy --secrets-file .dev.vars`. Set `productionEndpoint` in `docs/proxy-config.js` to the deployed HTTPS Worker URL followed by `/api/debate` before publishing the frontend. The Worker restricts browser origins to the game's GitHub Pages origin and applies per-client and shared rate limits. Provider availability and quotas still apply.

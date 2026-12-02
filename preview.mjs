@@ -1,3 +1,7 @@
+import { grade } from "./judge.mjs";
+import { existsSync } from "node:fs";
+const localVars = new URL("./.dev.vars", import.meta.url);
+if (existsSync(localVars)) process.loadEnvFile(localVars);
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
 const port = Number(process.argv[2] || 8948);
@@ -61,38 +65,8 @@ createServer(async (req, res) => {
         }
         raw = Buffer.concat([raw, chunk]);
       }
-      const { messages } = JSON.parse(raw);
-      if (
-        !Array.isArray(messages) ||
-        messages.length !== 2 ||
-        messages.some((x) => typeof x?.content !== "string")
-      ) {
-        res.writeHead(400).end();
-        return;
-      }
-      const reply = await fetch(
-        "https://openrouter.ai/api/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            Authorization: "Bearer " + secret,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "openrouter/free",
-            messages,
-            max_tokens: 1800,
-            response_format: { type: "json_object" },
-          }),
-          signal: AbortSignal.timeout(60000),
-        },
-      );
-      res
-        .writeHead(reply.status, {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store",
-        })
-        .end(reply.ok ? await reply.text() : "{}");
+      const reply = await grade(JSON.parse(raw), secret);
+      res.writeHead(reply.status, {"Content-Type":"application/json","Cache-Control":"no-store"}).end(await reply.text());
     } catch {
       res.writeHead(502).end("{}");
     }

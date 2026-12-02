@@ -1,5 +1,5 @@
 import {fx,tone,speak,stopVoice,ambience,reward} from "./audio.js";
-import {configured,setKey,judge} from "./live.js";
+import {judge} from "./live.js";
 import { setHall, finishCamera } from "./world.js";
 import { debates } from "./debates.js";
 import { catalog, entryFor, tierFor } from "./catalog.js";
@@ -218,7 +218,7 @@ function showPhase(){
   cancelJudge();stopVoice();$("freeAnswer").value="";
   clearTimeout(impactTimer);$("impact").hidden=true;
   clearTimeout(streetTimer);cancelAnimationFrame(tallyFrame);
-  for(const id of ["whisper","recap","routerDialog","help","library"])if($(id).open)$(id).close();
+  for(const id of ["whisper","recap","help","library"])if($(id).open)$(id).close();
   const hash=location.hash.slice(1);
   playing=["daily","endless","live"].includes(hash);
   ambience(playing?"hall":"");
@@ -286,9 +286,6 @@ const current=()=>{
 let request=null;
 function cancelJudge(){request?.abort();request=null;$("submit").disabled=false;$("freeAnswer").readOnly=false;}
 $("liveStart").onclick=()=>{location.hash="live"};
-$("routerSettings").onclick=()=>{$("routerDialog").showModal();$("routerKey").focus()};
-$("routerCancel").onclick=()=>$("routerDialog").close();
-$("routerForm").onsubmit=e=>{e.preventDefault();setKey($("routerKey").value);$("routerKey").value="";$("routerDialog").close();$("freeAnswer").focus();$("hint").textContent="Ready. Press Counter to send.";};
 async function liveCounter(){
   const answer=$("freeAnswer").value.trim();
   if(request||!answer){if(!answer)$("hint").textContent="Explain what went wrong first.";return;}
@@ -296,7 +293,6 @@ async function liveCounter(){
   $("submit").disabled=true;$("freeAnswer").readOnly=true;
   const timer=setTimeout(()=>controller.abort(),65000);
   try{
-    if(!await configured()){if(request===controller)$("routerSettings").onclick();return;}
     if(request!==controller)return;
     $("hint").textContent="The crowd is considering your counter…";fx("send");stopVoice();
     const history=state.conversation??=[],quote=current().quote;
@@ -329,7 +325,7 @@ function scoreCounter(hit){
 function render(){
   closeList();
   const live=mode==="live";
-  $("routerSettings").hidden=!playing||!live;document.querySelector(".combo").hidden=live;$("freeAnswer").hidden=!live;
+  document.querySelector(".combo").hidden=live;$("freeAnswer").hidden=!live;
   $("promptLabel").textContent=live?"What’s wrong with that argument?":"Which fallacy did they use?";$("promptLabel").htmlFor=live?"freeAnswer":"answer";
   const daily=mode==="daily",done=daily&&state.reviewed===7;
   const rival=opponent(), record=current();
