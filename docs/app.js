@@ -33,13 +33,21 @@ function load(){
       state.award=state.pick && state.history.at(-1) ? 10 : 0;
       save();
     }
+    const caseId=state.deck[state.pos],topic=debates[caseId].topic;
+    if([4,7].includes(caseId) && state.caseTopic!==topic && !(state.turn===6 && state.pick)){
+      state.rebrief=true;
+      if(mode==="live" && state.conversation?.length){
+        Object.assign(state,{conversation:[],turn:0,pick:null,typed:"",award:0,history:[],pulls:[],caseStartPoints:state.points});
+      }
+      save();
+    }
     return;
   }
 
   state={day,independentStart:true,deck:mode==="daily"?[dailyOpponent]:opponentOrder(dailyOpponent),pos:0,turn:0,reviewed:0,correct:0,points:0,award:0,streak:0,history:[],pulls:[],caseStartPoints:0,pick:null,typed:""};
   save();
 }
-function save(){try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
+function save(){state.caseTopic=debates[state.deck[state.pos]].topic;try{localStorage.setItem(key(),JSON.stringify(state));}catch{/* Play remains available without storage. */}}
 let playing=false;
 const menu=document.querySelector(".utilities");
 menu.addEventListener("click",event=>{if(event.target.closest("button"))menu.open=false;});
@@ -85,14 +93,14 @@ $("answer").addEventListener("focus",reveal);
 $("freeAnswer").addEventListener("focus",reveal);
 const seats=["Front row","Upper gallery","By the aisle","Back row","Left balcony","Right gallery","At the rail"];
 const setups=[
-  ["Vera runs a cinema that plays long films straight through.","Ask her to try one bathroom break during a three-hour film."],
-  ["Kit is picking every song at the party.","See if Kit will let each guest request one song."],
-  ["Pip wants to keep pineapple off the pizza menu.","Ask Pip to try it on Friday. See who orders a slice."],
-  ["Jo thinks sitting in a certain seat helped the team win.","Ask Jo how a seat could change the score."],
-  ["Nix wants the arcade leaderboard to count only games played on one credit.","Pitch a second leaderboard for players who use continues."],
-  ["Bea wants your group to buy expensive concert tickets tonight.","Get them to check other options before anyone pays."],
-  ["A new player wants to undo a move. Felix says the move has to stand.","Ask Felix to give everyone one take-back while they learn."],
-  ["Ruth wants your hiking group to take the ridge trail at sunrise.","Get Ruth to check the weather before picking a trail."]
+  ["You’re seeing a three-hour movie at Vera’s cinema.","You want a bathroom break halfway through. Vera wants the film to keep rolling."],
+  ["Kit has the speaker at a party and keeps skipping everyone else’s songs.","You want each guest to get one song on the playlist."],
+  ["Pip runs the pizza place. You want to order a slice with pineapple.","Ask Pip to put it on the menu for one night and see who buys it."],
+  ["Your team just scored. Now Jo won’t let you sit in the empty seat.","Jo thinks switching seats made the team score. You just want somewhere to sit."],
+  ["Dinner’s over. You had soup. Your three friends each ordered steak.","Nix wants to split the bill four ways. You’d like to pay for what you ordered."],
+  ["Bea found concert tickets for two hundred dollars each.","Bea wants you to buy now. You want to check for cheaper seats first."],
+  ["It’s your friend’s first board game. They moved the wrong piece.","Felix says the move counts. You want everyone to get one do-over while they learn."],
+  ["You’re meeting friends for lunch. It looks like rain.","Ruth wants to eat outside. You want to check the forecast before you leave."]
 ];
 let impactTimer,streetTimer,tallyFrame,whisperIndex=0;
 let whisperFrame=0,whisperPending=false,replayingBrief=false;
@@ -140,7 +148,7 @@ $("whisperStep").onclick=()=>{
   $("whisperStep").disabled=true;$("whisper").classList.add("leaving");
   streetTimer=setTimeout(()=>{
     if(replayingBrief){stopVoice();$("whisper").close();menu.querySelector("summary").focus();return;}
-    stopVoice();fx("room");state.introSeen=true;save();$("whisper").close();render();
+    stopVoice();fx("room");state.rebrief=false;state.introSeen=true;save();$("whisper").close();render();
     if(!reducedMotion.matches)$("world").animate([{transform:"scale(1.6)",filter:"grayscale(1)"},{transform:"scale(1)",filter:"grayscale(0)"}],{duration:920,easing:"cubic-bezier(.2,.7,.2,1)"});
     document.querySelector(".reading").focus({preventScroll:true});
   },reducedMotion.matches?0:720);
@@ -198,7 +206,7 @@ function advanceEndless(){
   clearTimeout(streetTimer);clearTimeout(impactTimer);$("impact").hidden=true;
   if($("whisper").open)$("whisper").close();
   state.award=0;
-  state.caseStartPoints=state.points;state.pulls=[];state.turn=0;state.introSeen=false;state.history=[];state.pos++;
+  state.caseStartPoints=state.points;state.pulls=[];state.turn=0;state.rebrief=false;state.introSeen=false;state.history=[];state.pos++;
   if(state.pos===state.deck.length){state.deck=opponentOrder(state.deck.at(-1));state.pos=0;}
   state.pick=null;state.typed="";save();render();
 }
@@ -331,7 +339,7 @@ function render(){
   $("caseProgress").textContent="Round "+(state.turn+1)+" / 7";
   const caseNo="DEBATE "+String(rival.portrait+1).padStart(3,"0");
   document.querySelector(".location").textContent=caseNo;
-  const needsIntro=playing&&state.turn===0&&!state.pick&&!state.introSeen;
+  const needsIntro=playing&&(state.rebrief || (state.turn===0&&!state.pick&&!state.introSeen));
   $("skipCase").hidden=$("skipBrief").hidden=!playing||daily;
   if(needsIntro)openWhisper();
   $("rivalName").textContent=state.pick?"You":state.turn===0?rival.name:seats[seat];
